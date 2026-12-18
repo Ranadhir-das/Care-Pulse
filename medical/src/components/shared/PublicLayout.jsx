@@ -4,16 +4,18 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 
 export default function PublicLayout() {
-  const { hash } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
         target.scrollIntoView({ behavior: 'smooth' });
+        return;
       }
     }
-  }, [hash]);
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
 
   return (
     <div className="cp-public-shell">

@@ -13,7 +13,11 @@ import Login from './components/auth/Login';
 import Signup from './components/auth/Signup';
 
 import Home from './components/user/Home';
-import FindDoctors from './components/user/FindDoctors';
+import Specialists from './components/user/Specialists';
+import Pharmacies from './components/user/Pharmacies';
+import CareServices from './components/user/CareServices';
+import About from './components/user/About';
+import Contact from './components/user/Contact';
 
 import AdminLayout from './components/admin/AdminLayout';
 import AdminDashboard from './components/admin/AdminDashboard';
@@ -30,18 +34,27 @@ export function AppRoutes() {
   return (
     <AutoLogout>
       <Routes>
-        {/* Public routes with shared Navbar & Footer */}
+        {/* Public pages with shared Navbar & Footer */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/find-doctors" element={<FindDoctors />} />
-          <Route path="/FindDoctors" element={<Navigate to="/find-doctors" replace />} />
+          <Route path="/specialists" element={<Specialists />} />
+          <Route path="/pharmacies" element={<Pharmacies />} />
+          <Route path="/care-services" element={<CareServices />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+
+          {/* Backward-compatible route aliases */}
+          <Route path="/find-doctors" element={<Navigate to="/specialists" replace />} />
+          <Route path="/FindDoctors" element={<Navigate to="/specialists" replace />} />
+          <Route path="/services" element={<Navigate to="/care-services" replace />} />
+          <Route path="/Signup" element={<Navigate to="/signup" replace />} />
+
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/Signup" element={<Navigate to="/signup" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
-        {/* Protected Admin routes (single AdminSidebar via AdminLayout) */}
+        {/* Protected Admin Portal */}
         <Route
           path="/admin"
           element={
@@ -58,7 +71,7 @@ export function AppRoutes() {
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
 
-        {/* Protected Store routes */}
+        {/* Protected Store Portal */}
         <Route
           path="/store"
           element={

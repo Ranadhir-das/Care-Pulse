@@ -1,8 +1,8 @@
-/* Portal Shell (Admin & Medical Store) */
+/* Portal Shell (Admin & Medical Store) — Neutral graphite chrome */
 .cp-portal-shell {
   display: flex;
   min-block-size: 100dvh;
-  background-color: var(--canvas);
+  background-color: var(--portal-canvas);
 }
 
 .cp-sidebar {
@@ -17,22 +17,22 @@
 }
 
 .cp-sidebar--admin {
-  background-color: var(--ink);
-  color: #f8fafc;
+  background-color: var(--portal-sidebar);
+  color: #edf0ee;
 }
 
 .cp-sidebar--store {
   background-color: var(--surface);
   color: var(--ink);
-  border-inline-end: 1px solid var(--border);
+  border-inline-end: 1px solid var(--hairline);
 }
 
 .cp-sidebar__header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 1.35rem 1.25rem;
-  border-block-end: 1px solid #1e293b;
+  gap: 12px;
+  padding: 20px 16px;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .cp-sidebar__header--store {
@@ -42,9 +42,9 @@
 }
 
 .cp-sidebar__logo {
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: var(--radius-md);
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -55,58 +55,48 @@
 }
 
 .cp-sidebar__title {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.1;
 }
 
-.cp-sidebar--admin .cp-sidebar__title span {
-  color: #60a5fa;
-}
-
-.cp-sidebar--store .cp-sidebar__title span {
-  color: #a7f3d0;
-}
-
 .cp-sidebar__role {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.8;
-  margin-block-start: 0.2rem;
+  font-size: 12px;
+  opacity: 0.72;
+  margin-block-start: 2px;
 }
 
 .cp-sidebar__nav {
   flex: 1;
-  padding: 1.1rem 0.75rem;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 4px;
 }
 
 .cp-sidebar__link {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-block-size: 44px;
-  padding: 0.65rem 0.9rem;
+  gap: 10px;
+  min-block-size: 38px;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
-  color: #cbd5e1;
+  color: #b7c0ba;
   text-decoration: none;
-  font-weight: 500;
-  font-size: 0.94rem;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  font-weight: 400;
+  font-size: 14px;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease);
 }
 
 .cp-sidebar__link:hover {
-  background-color: #1e293b;
+  background-color: var(--portal-sidebar-hover);
   color: var(--surface);
 }
 
 .cp-sidebar__link--active {
   background-color: var(--primary);
   color: var(--surface);
+  font-weight: 500;
 }
 
 .cp-sidebar__link--store {
@@ -121,6 +111,7 @@
 .cp-sidebar__link--store-active {
   background-color: var(--store);
   color: var(--surface);
+  font-weight: 500;
 }
 
 .cp-sidebar__icon {
@@ -128,33 +119,32 @@
 }
 
 .cp-sidebar__footer {
-  padding: 1rem;
-  border-block-start: 1px solid #1e293b;
+  padding: 16px 12px;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 8px;
 }
 
 .cp-sidebar__footer--store {
-  border-block-start-color: var(--border);
+  border-block-start-color: var(--hairline);
 }
 
 .cp-sidebar__user {
   display: flex;
   flex-direction: column;
-  padding-inline: 0.25rem;
-  margin-block-end: 0.25rem;
+  padding: 0 4px 4px;
 }
 
 .cp-sidebar__user-name {
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 14px;
   color: var(--surface);
 }
 
 .cp-sidebar__user-email {
-  font-size: 0.78rem;
-  color: #94a3b8;
+  font-size: 12px;
+  color: #9aa49e;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -162,20 +152,20 @@
 .cp-store-profile {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  margin-block-end: 0.25rem;
+  gap: 10px;
+  margin-block-end: 4px;
 }
 
 .cp-store-profile__avatar {
-  inline-size: 38px;
-  block-size: 38px;
+  inline-size: 36px;
+  block-size: 36px;
   border-radius: 50%;
   background: var(--store);
   color: var(--surface);
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 500;
+  font-size: 13px;
   flex-shrink: 0;
 }
 
@@ -186,8 +176,8 @@
 }
 
 .cp-store-profile__name {
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,7 +185,7 @@
 }
 
 .cp-store-profile__role {
-  font-size: 0.75rem;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -204,36 +194,36 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  min-block-size: 42px;
+  gap: 8px;
+  min-block-size: 38px;
   inline-size: 100%;
-  padding: 0.55rem 0.75rem;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
 
 .cp-sidebar__secondary-btn {
-  border: 1px solid #334155;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: transparent;
-  color: #cbd5e1;
+  color: #cbd2ce;
 }
 
 .cp-sidebar__secondary-btn:hover {
-  background: #1e293b;
+  background: var(--portal-sidebar-hover);
   color: var(--surface);
 }
 
 .cp-sidebar__secondary-btn--store {
-  border-color: var(--border-strong);
+  border-color: var(--hairline-strong);
   color: var(--ink-secondary);
 }
 
 .cp-sidebar__secondary-btn--store:hover {
-  background: var(--canvas);
+  background: var(--raised);
   color: var(--ink);
 }
 
@@ -249,7 +239,7 @@
 
 .cp-sidebar__logout--store {
   background: transparent;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--hairline-strong);
   color: var(--danger);
 }
 
@@ -258,20 +248,20 @@
   border-color: var(--danger);
 }
 
-/* Portal Main Area */
+/* Portal Main */
 .cp-portal-main {
   flex: 1;
   min-inline-size: 0;
   margin-inline-start: var(--sidebar-width);
-  padding: 2rem;
+  padding: 32px;
 }
 
 .cp-portal-page {
-  max-inline-size: 1120px;
+  max-inline-size: 1200px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 24px;
 }
 
 .cp-page-header {
@@ -279,33 +269,27 @@
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .cp-page-header h1 {
-  font-size: clamp(1.5rem, 2.5vw, 1.95rem);
-  margin-block-end: 0.2rem;
-}
-
-.cp-page-header h1 span {
-  color: var(--primary);
-}
-
-.cp-page-header h1 .cp-accent-store {
-  color: var(--store);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-block-end: 4px;
 }
 
 .cp-page-subtitle {
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: 14px;
   margin: 0;
 }
 
 .cp-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  padding: 1.5rem;
+  padding: 20px 24px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -313,17 +297,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-block-end: 1rem;
+  margin-block-end: 16px;
 }
 
 .cp-card__header h2 {
-  font-size: 1.1rem;
+  font-size: 16px;
+  font-weight: 500;
   margin: 0;
 }
 
 .cp-link-inline {
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -331,79 +316,51 @@
   text-decoration: underline;
 }
 
-/* Dashboard Stats & Panels */
+/* Dashboard Stats — clean tabular numbers */
 .cp-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 1.25rem;
+  gap: 16px;
 }
 
 .cp-stat-card {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.35rem;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
 }
 
 .cp-stat-card:hover {
-  transform: translateY(-2px);
   border-color: var(--primary);
-  box-shadow: var(--shadow-md);
-}
-
-.cp-stat-card__icon {
-  inline-size: 46px;
-  block-size: 46px;
-  border-radius: var(--radius-md);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.cp-stat-card--blue .cp-stat-card__icon {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.cp-stat-card--indigo .cp-stat-card__icon {
-  background: #eef2ff;
-  color: #4f46e5;
-}
-
-.cp-stat-card--emerald .cp-stat-card__icon {
-  background: var(--store-soft);
-  color: var(--store);
-}
-
-.cp-stat-card--amber .cp-stat-card__icon {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.cp-stat-card__value {
-  font-size: 1.65rem;
-  font-weight: 800;
-  line-height: 1.1;
-  margin: 0;
 }
 
 .cp-stat-card__label {
-  font-size: 0.86rem;
+  font-size: 13px;
   color: var(--muted);
-  margin: 0.2rem 0 0;
+  margin: 0;
+}
+
+.cp-stat-card__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink);
+  margin: 0;
 }
 
 .cp-dashboard-panels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
 }
 
 .cp-activity-list {
@@ -416,10 +373,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 0;
-  border-block-end: 1px solid #f1f5f9;
-  font-size: 0.92rem;
+  gap: 16px;
+  padding: 12px 0;
+  border-block-end: 1px solid var(--hairline);
+  font-size: 14px;
 }
 
 .cp-activity-list li:last-child {
@@ -428,14 +385,14 @@
 
 .cp-activity-list span {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 13px;
 }
 
 /* Forms & Search in Portal */
 .cp-inline-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 1rem;
+  gap: 16px;
   align-items: end;
 }
 
@@ -447,7 +404,7 @@
 
 .cp-search-inline__icon {
   position: absolute;
-  inset-inline-start: 0.9rem;
+  inset-inline-start: 14px;
   color: var(--muted);
   pointer-events: none;
 }
@@ -455,64 +412,67 @@
 .cp-search-inline input {
   inline-size: 100%;
   min-block-size: 44px;
-  padding: 0.65rem 1rem 0.65rem 2.6rem;
-  border: 1px solid var(--border-strong);
+  padding: 10px 14px 10px 40px;
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
   font: inherit;
-  font-size: 0.96rem;
+  font-size: 15px;
 }
 
 .cp-specialty-text {
-  font-weight: 600;
-  color: var(--primary);
+  font-weight: 500;
+  color: var(--primary-ink);
 }
 
 .cp-fee-text {
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
   color: var(--store);
 }
 
 .cp-cell-sub {
-  font-size: 0.8rem;
+  font-size: 12px;
   color: var(--muted);
 }
 
 /* Store Orders */
 .cp-order-list {
   display: grid;
-  gap: 1rem;
+  gap: 12px;
 }
 
 .cp-order-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-inline-start: 5px solid var(--store);
+  border: 1px solid var(--hairline);
+  border-inline-start: 3px solid var(--store);
   border-radius: var(--radius-lg);
-  padding: 1.25rem 1.5rem;
+  padding: 20px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  box-shadow: var(--shadow-sm);
+  gap: 16px;
 }
 
 .cp-order-card__top {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-block-end: 0.45rem;
+  gap: 12px;
+  margin-block-end: 8px;
 }
 
 .cp-order-card__top h2 {
-  font-size: 1.08rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
   margin: 0;
 }
 
 .cp-order-card__info p {
-  margin: 0.25rem 0;
-  font-size: 0.92rem;
+  margin: 4px 0;
+  font-size: 14px;
 }
 
 .cp-order-card__items {
@@ -521,7 +481,7 @@
 
 .cp-order-card__actions {
   display: flex;
-  gap: 0.65rem;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -545,10 +505,10 @@
 
   .cp-portal-main {
     margin-inline-start: var(--sidebar-width-compact);
-    padding: 1.25rem 1rem;
+    padding: 20px 16px;
   }
 
-  .cp-card {
-    padding: 1rem;
+  .cp-dashboard-panels {
+    grid-template-columns: 1fr;
   }
 }

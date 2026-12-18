@@ -1,6 +1,6 @@
 import React, { useState, useId } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, HeartPulse } from 'lucide-react';
+import { Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -55,10 +55,10 @@ export default function Signup() {
         email: formData.email.trim(),
         phone: formData.phone.trim(),
       });
-      toast.success('Account created successfully! Please sign in.');
+      toast.success('Account created. You can now sign in.');
       navigate('/login');
     } catch (err) {
-      setError(err.message || 'Registration failed. Please verify your details.');
+      setError(err.message || 'Registration failed. Please check your details.');
     } finally {
       setIsSubmitting(false);
     }
@@ -66,19 +66,27 @@ export default function Signup() {
 
   return (
     <main id="main-content" className="cp-auth-page">
-      <section className="cp-auth-visual" aria-label="Join CarePulse">
+      <section className="cp-auth-visual" aria-label="Patient registration">
         <div className="cp-auth-visual__content">
-          <div className="cp-auth-badge">
-            <HeartPulse size={18} aria-hidden="true" />
-            <span>Patient Registration</span>
+          <div className="cp-auth-visual__kicker">
+            <span className="cp-pulse-dot" aria-hidden="true" />
+            <span>Patient registration</span>
           </div>
-          <h2>
-            Care<span>Pulse</span>
-          </h2>
+          <h2>Create your CarePulse patient profile</h2>
           <p>
-            Join our healthcare network to discover verified specialists, check visiting schedules
-            at local medical stores, and manage your care seamlessly.
+            Keep your contact information ready for specialist clinic visits and upcoming online
+            appointment booking across partner medical stores.
           </p>
+          <ul className="cp-auth-visual__list">
+            <li>
+              <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Free patient registration with no hidden fees</span>
+            </li>
+            <li>
+              <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Private record visible only to authorized clinic admins</span>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -88,8 +96,8 @@ export default function Signup() {
           onSubmit={handleSignup}
           aria-describedby={error ? errorId : undefined}
         >
-          <h1>Create Account</h1>
-          <p className="cp-auth-subtitle">Register as a patient to get started.</p>
+          <h1>Create account</h1>
+          <p className="cp-auth-subtitle">Register as a CarePulse patient.</p>
 
           {error && (
             <div id={errorId} role="alert" className="cp-alert cp-alert--error">
@@ -100,7 +108,7 @@ export default function Signup() {
           <div className="cp-field-row">
             <div className="cp-field">
               <label htmlFor={nameId}>
-                Full Name <span aria-hidden="true">*</span>
+                Full name <span aria-hidden="true">*</span>
               </label>
               <input
                 id={nameId}
@@ -117,7 +125,7 @@ export default function Signup() {
 
             <div className="cp-field">
               <label htmlFor={phoneId}>
-                Phone Number <span aria-hidden="true">*</span>
+                Phone number <span aria-hidden="true">*</span>
               </label>
               <input
                 id={phoneId}
@@ -135,7 +143,7 @@ export default function Signup() {
           <div className="cp-field-row">
             <div className="cp-field">
               <label htmlFor={dobId}>
-                Date of Birth <span aria-hidden="true">*</span>
+                Date of birth <span aria-hidden="true">*</span>
               </label>
               <input
                 id={dobId}
@@ -166,7 +174,7 @@ export default function Signup() {
 
           <div className="cp-field">
             <label htmlFor={emailId}>
-              Email Address <span aria-hidden="true">*</span>
+              Email address <span aria-hidden="true">*</span>
             </label>
             <input
               id={emailId}
@@ -184,10 +192,10 @@ export default function Signup() {
 
           <div className="cp-field">
             <label htmlFor={passwordId}>
-              Create Password <span aria-hidden="true">*</span>
+              Password <span aria-hidden="true">*</span>
             </label>
             <span id={passwordHintId} className="cp-field-hint">
-              Use at least 8 characters.
+              Minimum 8 characters.
             </span>
             <div className="cp-password-input">
               <input
@@ -209,7 +217,11 @@ export default function Signup() {
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                {showPassword ? (
+                  <EyeOff size={17} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Eye size={17} strokeWidth={1.5} aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
@@ -219,7 +231,7 @@ export default function Signup() {
             className="cp-btn cp-btn--primary cp-btn--full"
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Creating account…' : 'Create Account'}
+            {isSubmitting ? 'Creating account…' : 'Create account'}
           </button>
 
           <p className="cp-auth-footer">

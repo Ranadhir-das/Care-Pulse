@@ -1,48 +1,61 @@
 .cp-auth-page {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-block-size: calc(100dvh - 140px);
+  grid-template-columns: 0.95fr 1.05fr;
+  min-block-size: calc(100dvh - 132px);
 }
 
 .cp-auth-visual {
   background: var(--ink);
-  color: var(--surface);
+  color: #eef1ef;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3rem 2rem;
+  padding: 48px 32px;
 }
 
 .cp-auth-visual__content {
-  max-inline-size: 420px;
+  max-inline-size: 400px;
 }
 
-.cp-auth-badge {
+.cp-auth-visual__kicker {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: var(--radius-full);
-  background: rgba(37, 99, 235, 0.2);
-  color: #93c5fd;
-  font-size: 0.82rem;
-  font-weight: 600;
-  margin-block-end: 1.25rem;
+  gap: 8px;
+  font-size: 13px;
+  color: #9bb5ae;
+  margin-block-end: 20px;
 }
 
 .cp-auth-visual h2 {
-  font-size: 2.5rem;
-  margin-block-end: 0.75rem;
-}
-
-.cp-auth-visual h2 span {
-  color: #60a5fa;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin-block-end: 16px;
 }
 
 .cp-auth-visual p {
-  color: #cbd5e1;
-  font-size: 1rem;
+  color: #b5bfba;
+  font-size: 15px;
   line-height: 1.65;
+}
+
+.cp-auth-visual__list {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  color: #c7d1cc;
+}
+
+.cp-auth-visual__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .cp-auth-form-panel {
@@ -50,7 +63,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2.5rem 1.5rem;
+  padding: 48px 24px;
 }
 
 .cp-auth-form {
@@ -58,7 +71,7 @@
   max-inline-size: 420px;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 16px;
 }
 
 .cp-auth-form--wide {
@@ -66,30 +79,34 @@
 }
 
 .cp-auth-form h1 {
-  font-size: 1.85rem;
-  margin-block-end: 0.15rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.1;
+  margin-block-end: 2px;
 }
 
 .cp-auth-subtitle {
   color: var(--muted);
-  margin-block-end: 0.5rem;
+  font-size: 14px;
+  margin-block-end: 8px;
 }
 
 .cp-field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .cp-auth-footer {
   text-align: center;
   color: var(--muted);
-  font-size: 0.92rem;
-  margin-block-start: 0.5rem;
+  font-size: 14px;
+  margin-block-start: 8px;
 }
 
 .cp-auth-footer a {
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 

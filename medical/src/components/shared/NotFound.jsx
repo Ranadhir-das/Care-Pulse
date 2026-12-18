@@ -13,10 +13,10 @@ export default function NotFound() {
         <p>The page you are looking for does not exist or has been moved.</p>
         <div className="cp-state-actions">
           <Link to="/" className="cp-btn cp-btn--primary">
-            Back to Home
+            Back to home
           </Link>
-          <Link to="/find-doctors" className="cp-btn cp-btn--secondary">
-            Find Doctors
+          <Link to="/specialists" className="cp-btn cp-btn--secondary">
+            Browse specialists
           </Link>
         </div>
       </div>

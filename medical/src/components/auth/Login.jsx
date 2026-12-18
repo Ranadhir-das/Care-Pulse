@@ -1,6 +1,6 @@
 import React, { useState, useId } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -29,7 +29,7 @@ export default function Login() {
 
     try {
       const user = await login({ email: email.trim(), password });
-      toast.success(`Welcome back, ${user.name}!`);
+      toast.success(`Signed in as ${user.name}`);
 
       const redirectFrom = location.state?.from;
       if (user.role === 'admin') {
@@ -37,9 +37,14 @@ export default function Login() {
       } else if (user.role === 'store') {
         navigate(redirectFrom?.startsWith('/store') ? redirectFrom : '/store', { replace: true });
       } else {
-        navigate(redirectFrom && !redirectFrom.startsWith('/admin') && !redirectFrom.startsWith('/store') ? redirectFrom : '/', {
-          replace: true,
-        });
+        navigate(
+          redirectFrom &&
+            !redirectFrom.startsWith('/admin') &&
+            !redirectFrom.startsWith('/store')
+            ? redirectFrom
+            : '/',
+          { replace: true }
+        );
       }
     } catch (err) {
       setError(err.message || 'Unable to sign in. Please check your credentials.');
@@ -50,19 +55,31 @@ export default function Login() {
 
   return (
     <main id="main-content" className="cp-auth-page">
-      <section className="cp-auth-visual" aria-label="CarePulse overview">
+      <section className="cp-auth-visual" aria-label="CarePulse account overview">
         <div className="cp-auth-visual__content">
-          <div className="cp-auth-badge">
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>Secure Healthcare Portal</span>
+          <div className="cp-auth-visual__kicker">
+            <span className="cp-pulse-dot" aria-hidden="true" />
+            <span>CarePulse portal access</span>
           </div>
-          <h2>
-            Care<span>Pulse</span>
-          </h2>
+          <h2>One account across patients, stores and clinics</h2>
           <p>
-            One unified platform for patients, doctors, administrators, and partner medical stores.
-            Your role is detected automatically upon sign-in.
+            Sign in with your registered email address. Administrators and partner store owners are
+            routed straight to their respective portals.
           </p>
+          <ul className="cp-auth-visual__list">
+            <li>
+              <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Automatic role-based portal routing</span>
+            </li>
+            <li>
+              <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>15-minute inactivity session protection</span>
+            </li>
+            <li>
+              <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Encrypted credentials and server-verified sessions</span>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -72,7 +89,7 @@ export default function Login() {
           onSubmit={handleLogin}
           aria-describedby={error ? errorId : undefined}
         >
-          <h1>Sign In</h1>
+          <h1>Sign in</h1>
           <p className="cp-auth-subtitle">Enter your CarePulse account credentials to continue.</p>
 
           {error && (
@@ -129,7 +146,11 @@ export default function Login() {
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                {showPassword ? (
+                  <EyeOff size={17} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Eye size={17} strokeWidth={1.5} aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
@@ -139,11 +160,11 @@ export default function Login() {
             className="cp-btn cp-btn--primary cp-btn--full"
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Signing in…' : 'Sign In to Account'}
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
 
           <p className="cp-auth-footer">
-            Don&apos;t have an account? <Link to="/signup">Create a patient account</Link>
+            New to CarePulse? <Link to="/signup">Create a patient account</Link>
           </p>
         </form>
       </section>

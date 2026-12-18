@@ -11,6 +11,7 @@ const doctorRoutes = require('./routes/doctorRoutes');
 const storeRoutes = require('./routes/storeRoutes');
 const storeDoctorRoutes = require('./routes/storeDoctorRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const publicRoutes = require('./routes/publicRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -75,6 +76,7 @@ app.use('/api/doctors', doctorRoutes);
 app.use('/api/stores', storeRoutes);
 app.use('/api/store-doctors', storeDoctorRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

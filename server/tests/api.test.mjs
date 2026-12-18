@@ -150,4 +150,39 @@ describe('CarePulse API security & validation', () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toContain('Route not found');
   });
+
+  it('returns aggregate non-PII stats on GET /api/public/overview', async () => {
+    vi.spyOn(pool, 'query')
+      .mockResolvedValueOnce({
+        rows: [{ doctors: 2, stores: 1, schedules: 1, specialties: 2 }],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ specialization: 'Cardiology', doctor_count: 1 }],
+      });
+
+    const res = await request(app).get('/api/public/overview');
+    expect(res.status).toBe(200);
+    expect(res.body.counts.doctors).toBe(2);
+    expect(res.body.specialties).toHaveLength(1);
+  });
+
+  it('validates and accepts inquiries on POST /api/public/contact', async () => {
+    const badRes = await request(app).post('/api/public/contact').send({
+      name: 'A',
+      email: 'bad',
+      topic: 'partner-store',
+      message: 'short',
+    });
+    expect(badRes.status).toBe(400);
+
+    const goodRes = await request(app).post('/api/public/contact').send({
+      name: 'Care Pharmacy',
+      email: 'pharmacy@example.com',
+      phone: '+919876543210',
+      topic: 'partner-store',
+      message: 'We would like to list our visiting doctors on CarePulse.',
+    });
+    expect(goodRes.status).toBe(201);
+    expect(goodRes.body.referenceId).toMatch(/^CP-/);
+  });
 });

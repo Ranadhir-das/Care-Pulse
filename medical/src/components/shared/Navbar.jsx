@@ -4,6 +4,14 @@ import { Menu, X, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
+const NAV_LINKS = [
+  { label: 'Specialists', path: '/specialists' },
+  { label: 'Pharmacies', path: '/pharmacies' },
+  { label: 'Care services', path: '/care-services' },
+  { label: 'About', path: '/about' },
+  { label: 'Contact', path: '/contact' },
+];
+
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const toast = useToast();
@@ -23,9 +31,7 @@ export default function Navbar() {
   const portalPath =
     user?.role === 'admin' ? '/admin' : user?.role === 'store' ? '/store' : null;
   const portalLabel =
-    user?.role === 'admin' ? 'Admin Portal' : user?.role === 'store' ? 'Store Portal' : null;
-
-  const isCurrent = (path) => (location.pathname === path ? 'page' : undefined);
+    user?.role === 'admin' ? 'Admin portal' : user?.role === 'store' ? 'Store portal' : null;
 
   return (
     <header className="cp-header">
@@ -35,7 +41,8 @@ export default function Navbar() {
 
       <div className="cp-header__inner">
         <Link to="/" className="cp-brand" onClick={closeMenu}>
-          Care<span>Pulse</span>
+          <span className="cp-brand__mark" aria-hidden="true" />
+          <span>CarePulse</span>
         </Link>
 
         <button
@@ -46,7 +53,7 @@ export default function Navbar() {
           aria-controls="primary-navigation"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
-          {menuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          {menuOpen ? <X size={20} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.5} aria-hidden="true" />}
         </button>
 
         <nav
@@ -55,30 +62,17 @@ export default function Navbar() {
           className={`cp-nav ${menuOpen ? 'cp-nav--open' : ''}`}
         >
           <ul className="cp-nav__list">
-            <li>
-              <Link to="/" aria-current={isCurrent('/')} onClick={closeMenu}>
-                Home
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/find-doctors"
-                aria-current={isCurrent('/find-doctors')}
-                onClick={closeMenu}
-              >
-                Find Doctors
-              </Link>
-            </li>
-            <li>
-              <Link to="/#services" onClick={closeMenu}>
-                Services
-              </Link>
-            </li>
-            <li>
-              <Link to="/#about" onClick={closeMenu}>
-                About Us
-              </Link>
-            </li>
+            {NAV_LINKS.map((item) => (
+              <li key={item.path}>
+                <Link
+                  to={item.path}
+                  aria-current={location.pathname === item.path ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
           </ul>
 
           <div className="cp-nav__actions">
@@ -87,32 +81,34 @@ export default function Navbar() {
                 {portalPath && (
                   <Link
                     to={portalPath}
-                    className="cp-btn cp-btn--secondary cp-btn--sm"
+                    className="cp-btn cp-btn--primary cp-btn--sm"
                     onClick={closeMenu}
                   >
-                    <LayoutDashboard size={16} aria-hidden="true" />
+                    <LayoutDashboard size={15} strokeWidth={1.5} aria-hidden="true" />
                     <span>{portalLabel}</span>
                   </Link>
                 )}
-                <span className="cp-user-greeting">
-                  Hello, <strong>{user.name}</strong>
-                </span>
+                <span className="cp-user-greeting">{user.name}</span>
                 <button
                   type="button"
-                  className="cp-btn cp-btn--danger cp-btn--sm"
+                  className="cp-btn cp-btn--secondary cp-btn--sm"
                   onClick={handleLogout}
                 >
-                  <LogOut size={16} aria-hidden="true" />
-                  <span>Logout</span>
+                  <LogOut size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Sign out</span>
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={closeMenu}>
-                  Sign In
+                <Link to="/login" className="cp-nav__text-link" onClick={closeMenu}>
+                  Sign in
                 </Link>
-                <Link to="/find-doctors" className="cp-btn cp-btn--primary cp-btn--sm" onClick={closeMenu}>
-                  Find a Doctor
+                <Link
+                  to="/specialists"
+                  className="cp-btn cp-btn--primary cp-btn--sm"
+                  onClick={closeMenu}
+                >
+                  Find a specialist
                 </Link>
               </>
             )}
