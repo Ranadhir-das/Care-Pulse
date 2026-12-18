@@ -1,11 +1,43 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import {
+  RefreshCw,
+  Store,
+  Stethoscope,
+  CalendarCheck,
+  IndianRupee,
+  UserPlus,
+  Users,
+  Link2,
+  AlertCircle,
+  ArrowRight,
+  Clock,
+} from 'lucide-react';
 import { api } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+
+const STATUS_TONE = {
+  confirmed: 'info',
+  checked_in: 'warning',
+  in_consultation: 'warning',
+  completed: 'success',
+  cancelled: 'danger',
+  no_show: 'danger',
+  pending_payment: 'warning',
+};
+
+const formatToday = () =>
+  new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 
 export default function AdminDashboard() {
   useDocumentTitle('Super Admin Overview');
+  const { user } = useAuth();
 
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,46 +64,101 @@ export default function AdminDashboard() {
     doctors: 0,
     patients: 0,
     stores: 0,
+    pending_stores: 0,
+    assignments: 0,
     appointments: 0,
     prescriptions: 0,
     total_revenue: 0,
     open_inquiries: 0,
   };
 
-  const statCards = [
-    { title: 'Partner pharmacies', value: counts.stores, to: '/admin/stores' },
-    { title: 'Active doctors', value: counts.doctors, to: '/admin/doctors' },
-    { title: 'Registered patients', value: counts.patients, to: '/admin/patients' },
-    { title: 'Total bookings', value: counts.appointments, to: '/admin/bookings' },
-    { title: 'PDF Rx issued', value: counts.prescriptions, to: '/admin/bookings' },
+  const kpis = [
     {
-      title: 'Paid booking revenue',
-      value: `₹${Number(counts.total_revenue || 0).toLocaleString('en-IN')}`,
+      label: 'Partner Pharmacies',
+      value: counts.stores,
+      hint:
+        counts.pending_stores > 0
+          ? `${counts.pending_stores} pending approval`
+          : 'All pharmacies approved',
+      to: '/admin/stores',
+      icon: Store,
+      tone: 'blue',
+    },
+    {
+      label: 'Visiting Doctors',
+      value: counts.doctors,
+      hint: `${counts.assignments || 0} active chamber schedules`,
+      to: '/admin/doctors',
+      icon: Stethoscope,
+      tone: 'sky',
+    },
+    {
+      label: 'Slot Bookings',
+      value: counts.appointments,
+      hint: `${counts.prescriptions} PDF prescriptions issued`,
       to: '/admin/bookings',
+      icon: CalendarCheck,
+      tone: 'emerald',
+    },
+    {
+      label: 'Booking Revenue',
+      value: `₹${Number(counts.total_revenue || 0).toLocaleString('en-IN')}`,
+      hint: `${counts.patients} registered patients`,
+      to: '/admin/bookings',
+      icon: IndianRupee,
+      tone: 'indigo',
     },
   ];
 
+  const firstName = (user?.name || 'Admin').split(' ')[0];
+
   return (
-    <div className="cp-portal-page">
-      <header className="cp-page-header">
-        <div>
-          <h1>
-            Super Admin <span>Overview</span>
-          </h1>
-          <p className="cp-page-subtitle">
-            Centralized visibility across all pharmacies, visiting doctors, bookings, payments, and prescriptions.
-          </p>
+    <div className="cp-portal-page cp-dash-page">
+      {/* Clean Welcome Strip */}
+      <section className="cp-dash-hero" aria-label="Platform summary">
+        <div className="cp-dash-hero__copy">
+          <span className="cp-dash-hero__date">{formatToday()}</span>
+          <h1>Welcome back, {firstName}</h1>
+          <p>Here is a live snapshot of your pharmacies, visiting doctors, and patient bookings.</p>
+          {(counts.pending_stores > 0 || counts.open_inquiries > 0) && (
+            <div className="cp-dash-alerts">
+              {counts.pending_stores > 0 && (
+                <Link to="/admin/stores" className="cp-dash-alert-chip">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{counts.pending_stores} pharmacy awaiting approval</span>
+                </Link>
+              )}
+              {counts.open_inquiries > 0 && (
+                <Link to="/admin/bookings" className="cp-dash-alert-chip">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{counts.open_inquiries} open inquiry</span>
+                </Link>
+              )}
+            </div>
+          )}
         </div>
-        <button
-          type="button"
-          className="cp-btn cp-btn--secondary cp-btn--sm"
-          onClick={fetchStats}
-          disabled={isLoading}
-        >
-          <RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
-          <span>{isLoading ? 'Refreshing…' : 'Refresh'}</span>
-        </button>
-      </header>
+
+        <div className="cp-dash-hero__actions">
+          <Link to="/admin/stores" className="cp-btn cp-btn--primary cp-btn--sm">
+            <Store size={15} aria-hidden="true" />
+            <span>Manage Pharmacies</span>
+          </Link>
+          <Link to="/admin/users" className="cp-btn cp-btn--secondary cp-btn--sm">
+            <UserPlus size={15} aria-hidden="true" />
+            <span>Add User</span>
+          </Link>
+          <button
+            type="button"
+            className="cp-icon-btn"
+            onClick={fetchStats}
+            disabled={isLoading}
+            aria-label="Refresh overview"
+            title="Refresh"
+          >
+            <RefreshCw size={16} className={isLoading ? 'cp-spin' : ''} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
 
       {error && (
         <div role="alert" className="cp-alert cp-alert--error">
@@ -79,73 +166,124 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <section className="cp-stats-grid" aria-label="Platform key metrics">
-        {statCards.map(({ title, value, to }) => (
-          <Link key={title} to={to} className="cp-stat-card">
-            <p className="cp-stat-card__label">{title}</p>
-            <p className="cp-stat-card__value">{isLoading ? '—' : value}</p>
+      {/* 4 Focused KPI Cards */}
+      <section className="cp-kpi-grid cp-kpi-grid--4" aria-label="Key platform metrics">
+        {kpis.map(({ label, value, hint, to, icon: Icon, tone }) => (
+          <Link key={label} to={to} className="cp-kpi-card">
+            <div className="cp-kpi-card__top">
+              <span className="cp-kpi-card__label">{label}</span>
+              <span className={`cp-kpi-icon cp-kpi-icon--${tone}`} aria-hidden="true">
+                <Icon size={17} strokeWidth={1.8} />
+              </span>
+            </div>
+            <p className="cp-kpi-card__value">{isLoading ? '—' : value}</p>
+            <span className="cp-kpi-card__hint">{hint}</span>
           </Link>
         ))}
       </section>
 
-      <section className="cp-dashboard-panels" aria-label="Recent platform activity">
-        <div className="cp-card">
+      {/* Focused 2-Column Workspace */}
+      <section className="cp-dash-grid" aria-label="Recent activity and shortcuts">
+        {/* Left: Latest Bookings */}
+        <div className="cp-card cp-dash-panel">
           <div className="cp-card__header">
-            <h2>Recent Bookings Across Pharmacies</h2>
-            <Link to="/admin/bookings" className="cp-link-inline">
-              View ledger
+            <div>
+              <h2>Latest Bookings</h2>
+              <p className="cp-panel-sub">Most recent patient slots across all partner pharmacies</p>
+            </div>
+            <Link to="/admin/bookings" className="cp-link-btn">
+              <span>View all</span>
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
 
           {isLoading ? (
-            <p className="cp-muted">Loading bookings…</p>
+            <p className="cp-muted">Loading recent bookings…</p>
           ) : data?.recentBookings?.length > 0 ? (
-            <ul className="cp-activity-list">
-              {data.recentBookings.map((b) => (
-                <li key={b.id}>
-                  <div>
-                    <strong>{b.patient_name}</strong> · Dr. {b.doctor_name}
-                    <div className="cp-cell-sub">
-                      {b.pharmacy_name} · {b.appointment_date} ({b.slot_start_time})
-                    </div>
+            <ul className="cp-clean-list">
+              {data.recentBookings.slice(0, 6).map((b) => (
+                <li key={b.id} className="cp-clean-list__row">
+                  <div className="cp-clean-list__main">
+                    <strong>{b.patient_name}</strong>
+                    <span>
+                      Dr. {b.doctor_name} · {b.pharmacy_name}
+                    </span>
+                    <small className="cp-mono">
+                      <Clock size={11} aria-hidden="true" /> {b.appointment_date} · {b.slot_start_time}
+                    </small>
                   </div>
-                  <span className="cp-mono" style={{ fontWeight: 600 }}>
-                    ₹{b.booking_fee_paid} ({b.status})
-                  </span>
+                  <div className="cp-clean-list__end">
+                    <span className="cp-mono cp-clean-list__amount">₹{b.booking_fee_paid}</span>
+                    <span className={`cp-badge cp-badge--${STATUS_TONE[b.status] || 'info'}`}>
+                      {b.status.replace('_', ' ')}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="cp-muted">No bookings recorded yet.</p>
+            <div className="cp-dash-empty">
+              <CalendarCheck size={26} aria-hidden="true" />
+              <p>No patient bookings recorded yet.</p>
+              <span>Confirmed bookings will appear here automatically in real time.</span>
+            </div>
           )}
         </div>
 
-        <div className="cp-card">
-          <div className="cp-card__header">
-            <h2>Recent Doctors &amp; Patients</h2>
-            <Link to="/admin/users" className="cp-link-inline">
-              Manage users
-            </Link>
+        {/* Right: Quick Shortcuts + Recent Doctors */}
+        <div className="cp-dash-side-stack">
+          <div className="cp-card cp-dash-panel">
+            <div className="cp-card__header">
+              <h2>Quick Actions</h2>
+            </div>
+            <div className="cp-shortcut-grid">
+              <Link to="/admin/stores" className="cp-shortcut-tile">
+                <Store size={17} aria-hidden="true" />
+                <span>Pharmacies</span>
+              </Link>
+              <Link to="/admin/doctors" className="cp-shortcut-tile">
+                <Stethoscope size={17} aria-hidden="true" />
+                <span>Doctors</span>
+              </Link>
+              <Link to="/admin/link-doctor" className="cp-shortcut-tile">
+                <Link2 size={17} aria-hidden="true" />
+                <span>Link Schedule</span>
+              </Link>
+              <Link to="/admin/patients" className="cp-shortcut-tile">
+                <Users size={17} aria-hidden="true" />
+                <span>Patients ({counts.patients})</span>
+              </Link>
+            </div>
           </div>
 
-          {isLoading ? (
-            <p className="cp-muted">Loading…</p>
-          ) : (
-            <ul className="cp-activity-list">
-              {(data?.recentDoctors || []).map((doc) => (
-                <li key={`d-${doc.id}`}>
-                  <strong>Dr. {doc.name}</strong>
-                  <span>{doc.specialization}</span>
-                </li>
-              ))}
-              {(data?.recentPatients || []).slice(0, 3).map((pt) => (
-                <li key={`p-${pt.id}`}>
-                  <strong>{pt.name}</strong>
-                  <span>{pt.email}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="cp-card cp-dash-panel">
+            <div className="cp-card__header">
+              <h2>Recently Added Doctors</h2>
+              <Link to="/admin/doctors" className="cp-link-btn">
+                <span>All</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {isLoading ? (
+              <p className="cp-muted">Loading…</p>
+            ) : data?.recentDoctors?.length > 0 ? (
+              <ul className="cp-clean-list">
+                {data.recentDoctors.slice(0, 4).map((doc) => (
+                  <li key={doc.id} className="cp-clean-list__row cp-clean-list__row--compact">
+                    <div className="cp-clean-list__main">
+                      <strong>Dr. {doc.name}</strong>
+                    </div>
+                    <span className="cp-badge cp-badge--info">{doc.specialization}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cp-muted" style={{ margin: 0 }}>
+                No doctors added yet.
+              </p>
+            )}
+          </div>
         </div>
       </section>
     </div>
