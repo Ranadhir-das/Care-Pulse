@@ -1,4 +1,4 @@
-/* Portal Shell (Admin & Medical Store) — Neutral graphite chrome */
+/* Portal Shell (Admin & Medical Store) — Crisp Navy/Blue & Pharmacy Emerald */
 .cp-portal-shell {
   display: flex;
   min-block-size: 100dvh;
@@ -17,14 +17,14 @@
 }
 
 .cp-sidebar--admin {
-  background-color: var(--portal-sidebar);
-  color: #edf0ee;
+  background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
+  color: #f8fafc;
 }
 
 .cp-sidebar--store {
   background-color: var(--surface);
   color: var(--ink);
-  border-inline-end: 1px solid var(--hairline);
+  border-inline-end: 1px solid #e2e8f0;
 }
 
 .cp-sidebar__header {
@@ -32,18 +32,18 @@
   align-items: center;
   gap: 12px;
   padding: 20px 16px;
-  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+  border-block-end: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .cp-sidebar__header--store {
-  background-color: var(--store);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: var(--surface);
   border-block-end-color: transparent;
 }
 
 .cp-sidebar__logo {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 34px;
+  block-size: 34px;
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
@@ -55,14 +55,22 @@
 }
 
 .cp-sidebar__title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.1;
+}
+
+.cp-sidebar--admin .cp-sidebar__title span {
+  color: #60a5fa;
+}
+
+.cp-sidebar--store .cp-sidebar__title span {
+  color: #a7f3d0;
 }
 
 .cp-sidebar__role {
   font-size: 12px;
-  opacity: 0.72;
+  opacity: 0.78;
   margin-block-start: 2px;
 }
 
@@ -78,25 +86,25 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-block-size: 38px;
+  min-block-size: 40px;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  color: #b7c0ba;
+  color: #cbd5e1;
   text-decoration: none;
-  font-weight: 400;
+  font-weight: 500;
   font-size: 14px;
   transition: background-color 140ms var(--ease), color 140ms var(--ease);
 }
 
 .cp-sidebar__link:hover {
-  background-color: var(--portal-sidebar-hover);
+  background-color: rgba(255, 255, 255, 0.08);
   color: var(--surface);
 }
 
 .cp-sidebar__link--active {
-  background-color: var(--primary);
+  background: var(--grad-primary);
   color: var(--surface);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .cp-sidebar__link--store {
@@ -109,9 +117,9 @@
 }
 
 .cp-sidebar__link--store-active {
-  background-color: var(--store);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: var(--surface);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .cp-sidebar__icon {
@@ -120,14 +128,14 @@
 
 .cp-sidebar__footer {
   padding: 16px 12px;
-  border-block-start: 1px solid rgba(255, 255, 255, 0.08);
+  border-block-start: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 .cp-sidebar__footer--store {
-  border-block-start-color: var(--hairline);
+  border-block-start-color: #e2e8f0;
 }
 
 .cp-sidebar__user {
@@ -137,14 +145,14 @@
 }
 
 .cp-sidebar__user-name {
-  font-weight: 500;
+  font-weight: 600;
   font-size: 14px;
   color: var(--surface);
 }
 
 .cp-sidebar__user-email {
   font-size: 12px;
-  color: #9aa49e;
+  color: #93c5fd;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -160,11 +168,11 @@
   inline-size: 36px;
   block-size: 36px;
   border-radius: 50%;
-  background: var(--store);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: var(--surface);
   display: grid;
   place-items: center;
-  font-weight: 500;
+  font-weight: 700;
   font-size: 13px;
   flex-shrink: 0;
 }
@@ -177,7 +185,7 @@
 
 .cp-store-profile__name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -201,24 +209,24 @@
   border-radius: var(--radius-md);
   font: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .cp-sidebar__secondary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: transparent;
-  color: #cbd2ce;
+  color: #e2e8f0;
 }
 
 .cp-sidebar__secondary-btn:hover {
-  background: var(--portal-sidebar-hover);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--surface);
 }
 
 .cp-sidebar__secondary-btn--store {
-  border-color: var(--hairline-strong);
+  border-color: #cbd5e1;
   color: var(--ink-secondary);
 }
 
@@ -239,7 +247,7 @@
 
 .cp-sidebar__logout--store {
   background: transparent;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid #cbd5e1;
   color: var(--danger);
 }
 
@@ -274,9 +282,17 @@
 
 .cp-page-header h1 {
   font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin-block-end: 4px;
+}
+
+.cp-page-header h1 span {
+  color: var(--primary);
+}
+
+.cp-page-header h1 .cp-accent-store {
+  color: var(--store);
 }
 
 .cp-page-subtitle {
@@ -287,7 +303,7 @@
 
 .cp-card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid #e2e8f0;
   border-radius: var(--radius-lg);
   padding: 20px 24px;
   box-shadow: var(--shadow-sm);
@@ -302,13 +318,13 @@
 
 .cp-card__header h2 {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 0;
 }
 
 .cp-link-inline {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -316,7 +332,7 @@
   text-decoration: underline;
 }
 
-/* Dashboard Stats — clean tabular numbers */
+/* Dashboard Stats */
 .cp-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -328,21 +344,23 @@
   flex-direction: column;
   gap: 8px;
   padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
+  background: var(--grad-soft-card);
+  border: 1px solid #dbeafe;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   text-decoration: none;
   color: inherit;
-  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
 
 .cp-stat-card:hover {
   border-color: var(--primary);
+  box-shadow: var(--shadow-md);
 }
 
 .cp-stat-card__label {
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   margin: 0;
 }
@@ -351,9 +369,9 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 32px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1;
-  color: var(--ink);
+  color: var(--primary);
   margin: 0;
 }
 
@@ -375,7 +393,7 @@
   align-items: center;
   gap: 16px;
   padding: 12px 0;
-  border-block-end: 1px solid var(--hairline);
+  border-block-end: 1px solid #f1f5f9;
   font-size: 14px;
 }
 
@@ -413,7 +431,7 @@
   inline-size: 100%;
   min-block-size: 44px;
   padding: 10px 14px 10px 40px;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid #cbd5e1;
   border-radius: var(--radius-md);
   background: var(--surface);
   font: inherit;
@@ -421,14 +439,14 @@
 }
 
 .cp-specialty-text {
-  font-weight: 500;
-  color: var(--primary-ink);
+  font-weight: 600;
+  color: var(--primary);
 }
 
 .cp-fee-text {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--store);
 }
 
@@ -445,8 +463,8 @@
 
 .cp-order-card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-inline-start: 3px solid var(--store);
+  border: 1px solid #e2e8f0;
+  border-inline-start: 4px solid var(--store);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
   display: flex;
@@ -466,7 +484,7 @@
 .cp-order-card__top h2 {
   font-family: var(--font-mono);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 0;
 }
 

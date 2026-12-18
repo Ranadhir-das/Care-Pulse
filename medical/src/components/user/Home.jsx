@@ -158,7 +158,9 @@ export default function Home() {
               <span className="cp-pulse-dot" aria-hidden="true" />
               <span>Regional specialist and pharmacy network</span>
             </p>
-            <h1>Specialist care at your neighborhood pharmacy</h1>
+            <h1>
+              Specialist care at your <span>neighborhood pharmacy</span>
+            </h1>
             <p className="cp-scene-hero__subhead">
               Find verified visiting doctors, compare consultation fees in INR, and check weekly
               clinic days at trusted local medical stores before you step out.

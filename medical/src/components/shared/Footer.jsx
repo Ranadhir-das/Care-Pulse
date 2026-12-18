@@ -9,7 +9,9 @@ export default function Footer() {
         <section className="cp-footer__col">
           <div className="cp-footer__brand">
             <span className="cp-brand__mark" aria-hidden="true" />
-            <span>CarePulse</span>
+            <span>
+              Care<span style={{ color: '#60a5fa' }}>Pulse</span>
+            </span>
           </div>
           <p>
             A community directory connecting patients with verified visiting specialist doctors at

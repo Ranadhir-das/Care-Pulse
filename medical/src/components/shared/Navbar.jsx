@@ -42,7 +42,9 @@ export default function Navbar() {
       <div className="cp-header__inner">
         <Link to="/" className="cp-brand" onClick={closeMenu}>
           <span className="cp-brand__mark" aria-hidden="true" />
-          <span>CarePulse</span>
+          <span>
+            Care<span className="cp-brand__accent">Pulse</span>
+          </span>
         </Link>
 
         <button
