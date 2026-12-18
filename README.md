@@ -1,61 +1,48 @@
 # CarePulse — Healthcare Management System
 
-CarePulse is a full-stack healthcare platform designed to streamline the interaction between Patients, Doctors, and Medical Stores. It features a robust Admin Dashboard for managing records and a User portal for searching medical specialists.
+CarePulse is a full-stack healthcare platform connecting Patients, Doctors, Administrators, and Partner Medical Stores.
 
-## 🚀 Features
+## Tech Stack
 
-### Admin Portal
-* **Manage Doctors & Stores**: Full CRUD operations for medical professionals and shop locations.
-* **Smart Linking**: Assign doctors to specific medical stores with consultation fees and schedules.
-* **Patient Records**: Securely manage and view patient history.
-* **Auto-Logout**: Enhanced security with session timeout after periods of inactivity.
+- **Frontend (`medical/`):** React 19, Vite 8, React Router 7, Lucide React, Vitest + Testing Library
+- **Backend (`server/`):** Node.js, Express 5, PostgreSQL (`pg`), Zod validation, Helmet, Express Rate Limit, JWT & Bcrypt, Vitest + Supertest
+- **Database:** PostgreSQL (see [`server/schema.sql`](server/schema.sql))
 
-### Store Portal
-* **Inventory Management**: Specialized dashboard for store owners to manage available services.
-* **Owner-Specific Data**: Stores are linked to specific users with the 'store' role via email identification.
+## Features
 
-### User Portal
-* **Advanced Search**: Find doctors by name or specialty using a modern, mobile-responsive card grid.
-* **Real-time Availability**: View which medical store a doctor is currently visiting.
+- **Public Portal:** Landing page and live doctor directory (`/find-doctors`) searchable by doctor name, specialty, condition expertise, and medical store location.
+- **Admin Portal (`/admin`):** Live database dashboard metrics, doctor management (add/delete), medical store management (add/delete), doctor-store schedule & fee linking (link/unlink), and protected patient records search.
+- **Store Portal (`/store`):** Role-protected Pharmacy Hub shell (preview inventory & order screens ready for upcoming backend APIs).
+- **Security:** Forced `user` role on signup, JWT Bearer authentication, role-based access control (`admin` / `store` / `user`), Zod input validation, Helmet headers, CORS allowlist, rate limiting, and 15-minute inactivity auto-logout.
 
-## 🛠️ Tech Stack
+## Local Development Setup
 
-**Frontend:** React.js, React Router, CSS3 (Mobile-First Design)  
-**Backend:** Node.js, Express.js  
-**Database:** PostgreSQL  
-**Authentication:** JSON Web Tokens (JWT) & Bcrypt password hashing
+### 1. Database Setup
+Create a PostgreSQL database (default `Medical`) and apply the schema:
+```bash
+psql -U postgres -d Medical -f server/schema.sql
+```
 
-### 📱 Mobile Access
-To access the app on your mobile device within the same network:
-1.Ensure your laptop and phone are on the same WiFi.
-2.Find your local IP (e.g., 10.27.39.61).
-3.Open http://<your-ip>:3000 in your mobile browser.
+### 2. Backend (`server/`)
+```bash
+cd server
+cp .env.example .env   # Fill in your PostgreSQL credentials and a strong JWT_SECRET
+npm install
+npm run dev            # Runs API on http://localhost:5000
+```
 
-### 🔒 Security
-1.JWT Authentication: Protected routes ensure only authorized roles (Admin/Store) can access dashboards.
-2.Auto-Logout: Inactivity timer defaults to 15 minutes to protect sensitive medical data.
+### 3. Frontend (`medical/`)
+```bash
+cd medical
+npm install
+npm run dev            # Runs Vite app on http://localhost:5173 (proxies /api -> localhost:5000)
+```
 
-### `Clone the repository`
-git clone git@github.com:Ranadhir-das/Care-Pulse.git
-* cd Care-Pulse
+### 4. Tests & Production Build
+```bash
+npm --prefix server test
+npm --prefix medical test
+npm --prefix medical run build
+```
 
-### `Database Setup`
-* CREATE TABLE users (...);
-* CREATE TABLE medical_stores (...);
-* CREATE TABLE doctors (...);
-* CREATE TABLE store_doctors (...);
-
-
-### `Backend Setup`
-* cd server
-* npm install
-
-# Create a .env file with your DB_USER, DB_PASSWORD, and JWT_SECRET
-node index.js
-
-### `Frontend Setup`
-* cd medical  
-* npm install
-* npm start
-
-**Built with ❤️ for a healthier community.**
+Built with care by Ranadhir.

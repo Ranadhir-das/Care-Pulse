@@ -1,48 +1,40 @@
 const jwt = require('jsonwebtoken');
+const env = require('../config/env');
 
-/**
- * Middleware to verify if the user is logged in (General)
- */
+const extractBearerToken = (req) => {
+  const authHeader = req.header('Authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+};
+
 const verifyToken = (req, res, next) => {
-    const token = req.header('token') || req.header('Authorization')?.split(' ')[1];
+  const token = extractBearerToken(req);
 
-    if (!token) {
-        return res.status(401).json({ message: "Access Denied: No token provided" });
+  if (!token) {
+    return res.status(401).json({ error: 'Access denied: authentication required' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET);
+    req.user = { id: decoded.id, role: decoded.role };
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Session expired or invalid token' });
+  }
+};
+
+const requireRole = (...allowedRoles) => (req, res, next) => {
+  verifyToken(req, res, () => {
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Forbidden: insufficient permissions' });
     }
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next();
-    } catch (err) {
-        res.status(401).json({ message: "Token is not valid" });
-    }
+    return next();
+  });
 };
 
-/**
- * Middleware to verify if the user is an Admin
- */
-const verifyAdmin = (req, res, next) => {
-    verifyToken(req, res, () => {
-        if (req.user.role === 'admin') {
-            next();
-        } else {
-            res.status(403).json({ message: "Access denied. Admins only." });
-        }
-    });
-};
+const verifyAdmin = requireRole('admin');
+const verifyStore = requireRole('store', 'admin');
 
-/**
- * Middleware to verify if the user is a Store Owner
- */
-const verifyStore = (req, res, next) => {
-    verifyToken(req, res, () => {
-        if (req.user.role === 'store' || req.user.role === 'admin') {
-            next();
-        } else {
-            res.status(403).json({ message: "Access denied. Store owners only." });
-        }
-    });
-};
-
-module.exports = { verifyToken, verifyAdmin, verifyStore };
+module.exports = { verifyToken, requireRole, verifyAdmin, verifyStore };

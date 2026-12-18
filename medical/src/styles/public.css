@@ -1,0 +1,335 @@
+/* Home Page */
+.cp-hero {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  padding: 4.5rem 1.25rem;
+}
+
+.cp-hero__inner {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.cp-eyebrow {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-block-end: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.cp-hero h1 {
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-block-end: 1.25rem;
+}
+
+.cp-hero h1 span {
+  color: var(--primary);
+}
+
+.cp-hero__lead {
+  font-size: 1.08rem;
+  color: var(--ink-secondary);
+  max-inline-size: 54ch;
+  margin-block-end: 1.75rem;
+}
+
+.cp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.cp-hero__card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.cp-hero__card-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  color: var(--primary);
+}
+
+.cp-hero__card-item strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.98rem;
+}
+
+.cp-hero__card-item span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.cp-section {
+  padding: 4rem 1.25rem;
+}
+
+.cp-section--muted {
+  background: var(--surface);
+  border-block-start: 1px solid var(--border);
+}
+
+.cp-section__inner {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+
+.cp-section__header {
+  text-align: center;
+  max-inline-size: 56ch;
+  margin: 0 auto 2.5rem;
+}
+
+.cp-section__header h2 {
+  font-size: 2rem;
+  margin-block-end: 0.5rem;
+}
+
+.cp-section__header p {
+  color: var(--muted);
+}
+
+.cp-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+}
+
+.cp-feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cp-feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.cp-feature-card__icon {
+  inline-size: 52px;
+  block-size: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  margin-block-end: 1.1rem;
+}
+
+.cp-feature-card h3 {
+  font-size: 1.18rem;
+  margin-block-end: 0.5rem;
+}
+
+.cp-feature-card p {
+  color: var(--muted);
+  font-size: 0.94rem;
+  margin: 0;
+}
+
+.cp-about {
+  max-inline-size: 72ch;
+  text-align: center;
+}
+
+.cp-about h2 {
+  font-size: 1.9rem;
+  margin-block-end: 0.75rem;
+}
+
+.cp-about p {
+  color: var(--ink-secondary);
+  font-size: 1.02rem;
+}
+
+/* Find Doctors Page */
+.cp-doctors-page {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding: 2.75rem 1.25rem 4rem;
+}
+
+.cp-doctors-header {
+  text-align: center;
+  margin-block-end: 2.5rem;
+}
+
+.cp-doctors-header h1 {
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  margin-block-end: 0.5rem;
+}
+
+.cp-doctors-header h1 span {
+  color: var(--primary);
+}
+
+.cp-doctors-header p {
+  color: var(--muted);
+  margin-block-end: 1.5rem;
+}
+
+.cp-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+}
+
+.cp-search-bar__icon {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.cp-search-bar input {
+  flex: 1;
+  min-inline-size: 0;
+  border: none;
+  background: transparent;
+  padding: 0.65rem 0.4rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.cp-search-bar input:focus {
+  outline: none;
+}
+
+.cp-search-bar:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.cp-search-bar .cp-btn {
+  border-radius: var(--radius-full);
+  padding-inline: 1.4rem;
+}
+
+.cp-doctors-status {
+  justify-content: space-between;
+}
+
+.cp-doctors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.cp-doctor-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cp-doctor-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.cp-doctor-card h2 {
+  font-size: 1.25rem;
+  margin-block-end: 0.25rem;
+}
+
+.cp-doctor-card__specialty {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-block-end: 0.85rem;
+}
+
+.cp-doctor-card__meta {
+  list-style: none;
+  margin: 0.9rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cp-doctor-card__meta li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--ink-secondary);
+  font-size: 0.92rem;
+}
+
+.cp-doctor-card__meta svg {
+  flex-shrink: 0;
+  margin-block-start: 0.15rem;
+  color: var(--muted);
+}
+
+.cp-doctor-card__fee {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--store);
+  margin: 0.75rem 0 0;
+}
+
+.cp-doctor-card__fee span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .cp-hero__inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .cp-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: var(--radius-lg);
+    padding: 0.75rem;
+  }
+
+  .cp-search-bar__icon {
+    display: none;
+  }
+
+  .cp-search-bar .cp-btn {
+    border-radius: var(--radius-md);
+  }
+}

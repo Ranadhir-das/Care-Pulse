@@ -1,0 +1,98 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  api,
+  getStoredToken,
+  getStoredUser,
+  saveAuthStorage,
+  clearAuthStorage,
+  setUnauthorizedHandler,
+} from '../api/client';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => getStoredToken());
+  const [user, setUser] = useState(() => getStoredUser());
+  const [isLoading, setIsLoading] = useState(() => Boolean(getStoredToken()));
+
+  const logout = useCallback(() => {
+    clearAuthStorage();
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  // Verify stored token against the server on boot
+  useEffect(() => {
+    let active = true;
+    const storedToken = getStoredToken();
+
+    if (!storedToken) {
+      setIsLoading(false);
+      return undefined;
+    }
+
+    api
+      .get('/api/auth/me')
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          saveAuthStorage(storedToken, data.user);
+          setUser(data.user);
+          setToken(storedToken);
+        } else {
+          logout();
+        }
+      })
+      .catch(() => {
+        if (active) logout();
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [logout]);
+
+  const login = useCallback(async ({ email, password }) => {
+    const data = await api.post('/api/auth/login', { email, password }, { auth: false });
+    saveAuthStorage(data.token, data.user);
+    setToken(data.token);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const signup = useCallback(async (payload) => {
+    const data = await api.post('/api/auth/signup', payload, { auth: false });
+    return data;
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      isAuthenticated: Boolean(token && user),
+      isLoading,
+      login,
+      signup,
+      logout,
+    }),
+    [user, token, isLoading, login, signup, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

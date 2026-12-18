@@ -8,17 +8,27 @@
     {
       "src": "medical/package.json",
       "use": "@vercel/static-build",
-      "config": { "distDir": "build" }
+      "config": {
+        "distDir": "dist"
+      }
     }
   ],
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "server/index.js"
+      "dest": "/server/index.js"
+    },
+    {
+      "src": "/assets/(.*)",
+      "dest": "/medical/assets/$1"
+    },
+    {
+      "src": "/(favicon\\.ico|manifest\\.json|robots\\.txt|logo192\\.png|logo512\\.png)",
+      "dest": "/medical/$1"
     },
     {
       "src": "/(.*)",
-      "dest": "medical/$1"
+      "dest": "/medical/index.html"
     }
   ]
 }
