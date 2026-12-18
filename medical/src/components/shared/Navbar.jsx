@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import NotificationBell from './NotificationBell';
 
 const NAV_LINKS = [
   { label: 'Specialists', path: '/specialists' },
@@ -29,9 +30,21 @@ export default function Navbar() {
   };
 
   const portalPath =
-    user?.role === 'admin' ? '/admin' : user?.role === 'store' ? '/store' : null;
+    user?.role === 'super_admin'
+      ? '/admin'
+      : user?.role === 'pharmacy'
+        ? '/pharmacy'
+        : user?.role === 'user'
+          ? '/dashboard'
+          : null;
   const portalLabel =
-    user?.role === 'admin' ? 'Admin portal' : user?.role === 'store' ? 'Store portal' : null;
+    user?.role === 'super_admin'
+      ? 'Super Admin'
+      : user?.role === 'pharmacy'
+        ? 'Pharmacy Portal'
+        : user?.role === 'user'
+          ? 'My Dashboard'
+          : null;
 
   return (
     <header className="cp-header">
@@ -80,6 +93,7 @@ export default function Navbar() {
           <div className="cp-nav__actions">
             {isAuthenticated ? (
               <>
+                <NotificationBell />
                 {portalPath && (
                   <Link
                     to={portalPath}

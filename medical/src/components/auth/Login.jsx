@@ -32,17 +32,20 @@ export default function Login() {
       toast.success(`Signed in as ${user.name}`);
 
       const redirectFrom = location.state?.from;
-      if (user.role === 'admin') {
+      if (user.role === 'super_admin') {
         navigate(redirectFrom?.startsWith('/admin') ? redirectFrom : '/admin', { replace: true });
-      } else if (user.role === 'store') {
-        navigate(redirectFrom?.startsWith('/store') ? redirectFrom : '/store', { replace: true });
+      } else if (user.role === 'pharmacy') {
+        navigate(redirectFrom?.startsWith('/pharmacy') ? redirectFrom : '/pharmacy', {
+          replace: true,
+        });
       } else {
         navigate(
           redirectFrom &&
             !redirectFrom.startsWith('/admin') &&
+            !redirectFrom.startsWith('/pharmacy') &&
             !redirectFrom.startsWith('/store')
             ? redirectFrom
-            : '/',
+            : '/dashboard',
           { replace: true }
         );
       }
@@ -61,10 +64,10 @@ export default function Login() {
             <span className="cp-pulse-dot" aria-hidden="true" />
             <span>CarePulse portal access</span>
           </div>
-          <h2>One account across patients, stores and clinics</h2>
+          <h2>One centralized login for patients, pharmacies, and super admin</h2>
           <p>
-            Sign in with your registered email address. Administrators and partner store owners are
-            routed straight to their respective portals.
+            Sign in with your registered email address. Super Admins, Partner Pharmacies, and
+            Patients are automatically routed to their dedicated CarePulse workspace.
           </p>
           <ul className="cp-auth-visual__list">
             <li>

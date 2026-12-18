@@ -23,7 +23,13 @@ export default function ProtectedRoute({ children, allowedRole }) {
 
   if (allowedRole && user?.role !== allowedRole) {
     const fallback =
-      user?.role === 'admin' ? '/admin' : user?.role === 'store' ? '/store' : '/';
+      user?.role === 'super_admin'
+        ? '/admin'
+        : user?.role === 'pharmacy'
+          ? '/pharmacy'
+          : user?.role === 'user'
+            ? '/dashboard'
+            : '/';
     return <Navigate to={fallback} replace />;
   }
 

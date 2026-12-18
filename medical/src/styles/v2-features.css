@@ -1,0 +1,772 @@
+/* ============================================================================
+ * CarePulse v2 Centralized Features Stylesheet
+ * Crisp light-blue & pure-white gradient clinical theme
+ * ============================================================================ */
+
+/* Patient sidebar active link override (blue gradient on light sidebar) */
+.cp-sidebar__link--store.cp-sidebar__link--active,
+.cp-sidebar__link--store.cp-sidebar__link--active:hover {
+  background: var(--grad-primary);
+  color: var(--surface);
+}
+
+/* Link-style button */
+.cp-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cp-link-btn:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+/* ============================================================================
+ * Portal Topbar & Notification Bell
+ * ============================================================================ */
+.cp-portal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  margin-block-end: 24px;
+  background: var(--grad-soft-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cp-notif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cp-notif-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.cp-notif-trigger:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.cp-notif-badge {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  min-inline-size: 19px;
+  block-size: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+}
+
+.cp-notif-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  inline-size: min(360px, 90vw);
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 900;
+  overflow: hidden;
+}
+
+.cp-notif-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--grad-banner);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.cp-notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-block-size: 360px;
+  overflow-y: auto;
+}
+
+.cp-notif-item {
+  border-block-end: 1px solid var(--hairline);
+}
+
+.cp-notif-item:last-child {
+  border-block-end: none;
+}
+
+.cp-notif-item button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: 100%;
+  text-align: start;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  transition: background-color 120ms var(--ease);
+}
+
+.cp-notif-item button:hover {
+  background: var(--canvas);
+}
+
+.cp-notif-item--unread button {
+  background: var(--primary-soft);
+}
+
+.cp-notif-item--unread button:hover {
+  background: #dbeafe;
+}
+
+.cp-notif-item strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.cp-notif-item p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.cp-notif-item small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ============================================================================
+ * Specialists Directory v2 Controls, Distance Pill & Side-by-Side Compare
+ * ============================================================================ */
+.cp-directory-controls--v2 {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 18px;
+  background: var(--grad-soft-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-block-end: 20px;
+}
+
+.cp-distance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(14, 165, 233, 0.25);
+}
+
+.cp-doctor-card--selected {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), var(--shadow-md) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%) !important;
+}
+
+.cp-compare-dock {
+  position: fixed;
+  inset-block-end: 20px;
+  inset-inline: 16px;
+  z-index: 600;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.cp-compare-dock__inner {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  inline-size: min(860px, 100%);
+  padding: 14px 20px;
+  background: var(--grad-navy);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.cp-dialog--wide {
+  inline-size: min(920px, 94vw);
+  max-inline-size: 920px;
+}
+
+/* ============================================================================
+ * Live Slot Booking Flow (/book/:scheduleId)
+ * ============================================================================ */
+.cp-booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cp-date-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-block: 4px 10px;
+  scrollbar-width: thin;
+}
+
+.cp-date-chip {
+  flex: 0 0 auto;
+  min-inline-size: 76px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease),
+    transform 120ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.cp-date-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.cp-date-chip--active {
+  background: var(--grad-primary);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+
+.cp-date-chip--active .cp-date-chip__wk,
+.cp-date-chip--active .cp-date-chip__mo {
+  color: #dbeafe;
+}
+
+.cp-date-chip__wk {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.cp-date-chip__day {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-family: var(--font-mono);
+}
+
+.cp-date-chip__mo {
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.cp-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 10px;
+  margin-block-start: 14px;
+}
+
+.cp-slot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-block-size: 56px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.cp-slot-btn small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.cp-slot-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.cp-slot-btn--active {
+  background: var(--grad-primary);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.cp-slot-btn--active small {
+  color: #dbeafe;
+}
+
+.cp-slot-btn:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.cp-pay-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin-block: 14px;
+}
+
+.cp-pay-method-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.cp-pay-method-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.cp-pay-method-btn--active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.cp-fee-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--grad-banner);
+  border: 1px solid var(--hairline-strong);
+}
+
+.cp-fee-breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.cp-fee-breakdown__total {
+  padding-block-start: 10px;
+  border-block-start: 1px dashed var(--hairline-strong);
+  color: var(--ink) !important;
+  font-weight: 700;
+  font-size: 15px !important;
+}
+
+/* ============================================================================
+ * Live Appointment Pass Card & Countdown Timer
+ * ============================================================================ */
+.cp-pass-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.cp-pass-card__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--grad-primary);
+  color: #ffffff;
+}
+
+.cp-pass-card__banner h2,
+.cp-pass-card__banner h3,
+.cp-pass-card__banner p {
+  margin: 0;
+  color: #ffffff;
+}
+
+.cp-pass-card__body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cp-pass-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cp-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cp-pass-card__body .cp-token-pill {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border-color: var(--hairline-strong);
+}
+
+.cp-pass-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cp-pass-info-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cp-pass-info-box span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cp-pass-info-box strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.cp-pass-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--grad-banner);
+  border: 1px solid var(--hairline-strong);
+}
+
+.cp-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.cp-countdown--compact {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.cp-countdown--live {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.cp-countdown--active {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-color: rgba(22, 101, 52, 0.25);
+}
+
+.cp-countdown--done {
+  background: #f1f5f9;
+  color: var(--muted);
+  border-color: #e2e8f0;
+}
+
+.cp-countdown--muted {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: rgba(133, 77, 14, 0.2);
+}
+
+/* ============================================================================
+ * OpenStreetMap / Leaflet Location Picker Widget
+ * ============================================================================ */
+.cp-map-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--grad-soft-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+}
+
+.cp-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.cp-map-search {
+  flex: 1 1 240px;
+  display: flex;
+  gap: 8px;
+}
+
+.cp-map-search input {
+  flex: 1;
+  min-block-size: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid #cbd5e1;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+}
+
+.cp-map-canvas {
+  inline-size: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  z-index: 1;
+}
+
+.cp-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cp-leaflet-pin {
+  background: transparent;
+  border: none;
+}
+
+/* ============================================================================
+ * Pharmacy Portal: Schedule Builder & Custom PDF Rx Letterhead Builder
+ * ============================================================================ */
+.cp-schedule-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--grad-banner);
+  border: 1px solid var(--hairline-strong);
+}
+
+.cp-weekday-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-specific-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.cp-rx-format-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.cp-rx-preview {
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.cp-rx-preview__bar {
+  block-size: 8px;
+  inline-size: 100%;
+  background: var(--primary);
+}
+
+.cp-rx-preview__head {
+  padding: 18px 20px;
+  border-block-end: 1px solid var(--hairline);
+  background: var(--grad-soft-card);
+}
+
+.cp-rx-preview__head h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.cp-rx-preview__head p {
+  margin: 2px 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.cp-rx-preview__foot {
+  padding: 12px 20px;
+  background: var(--canvas);
+  border-block-start: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cp-rx-autofill-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--grad-banner);
+  border: 1px solid var(--hairline-strong);
+  margin-block-end: 16px;
+}
+
+.cp-med-row {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.2fr 1fr 1.4fr auto;
+  gap: 8px;
+  align-items: end;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  margin-block-end: 10px;
+}
+
+/* ============================================================================
+ * Responsive Breakpoints
+ * ============================================================================ */
+@media (max-width: 980px) {
+  .cp-directory-controls--v2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-booking-layout,
+  .cp-rx-format-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-med-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cp-directory-controls--v2 {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-portal-topbar {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .cp-med-row {
+    grid-template-columns: 1fr;
+  }
+}

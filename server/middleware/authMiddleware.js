@@ -34,7 +34,14 @@ const requireRole = (...allowedRoles) => (req, res, next) => {
   });
 };
 
-const verifyAdmin = requireRole('admin');
-const verifyStore = requireRole('store', 'admin');
+const verifySuperAdmin = requireRole('super_admin');
+const verifyPharmacy = requireRole('pharmacy', 'super_admin');
 
-module.exports = { verifyToken, requireRole, verifyAdmin, verifyStore };
+module.exports = {
+  verifyToken,
+  requireRole,
+  verifySuperAdmin,
+  verifyAdmin: verifySuperAdmin,
+  verifyPharmacy,
+  verifyStore: verifyPharmacy,
+};

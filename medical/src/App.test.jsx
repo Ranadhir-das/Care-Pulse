@@ -113,10 +113,46 @@ describe('CarePulse frontend pages, routing & resilience', () => {
     });
   });
 
-  it('redirects unauthenticated users accessing /admin to /login', async () => {
-    renderAt('/admin');
+  it('redirects unauthenticated users accessing /admin, /pharmacy, /dashboard, and /store to /login', async () => {
+    for (const protectedPath of ['/admin', '/pharmacy', '/dashboard', '/store']) {
+      const { unmount } = renderAt(protectedPath);
+      expect(await screen.findByRole('heading', { level: 1, name: /sign in/i })).toBeInTheDocument();
+      unmount();
+    }
+  });
 
-    expect(await screen.findByRole('heading', { level: 1, name: /sign in/i })).toBeInTheDocument();
+  it('renders Specialists directory with chamber cards and Book Slot link', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: { get: () => 'application/json' },
+      json: async () => [
+        {
+          schedule_id: 1,
+          doctor_id: 1,
+          pharmacy_id: 1,
+          doctor_name: 'Arijit Sen',
+          qualification: 'MD Cardiology',
+          specialization: 'Cardiology',
+          disease_expertise: ['Chest Pain', 'Hypertension'],
+          pharmacy_name: 'Apollo Medical',
+          pharmacy_address: 'Ghatal Main Road',
+          city: 'Ghatal',
+          consultation_fee: 500,
+          booking_fee: 100,
+          due_at_pharmacy: 400,
+          available_days: 'Mon, Thu, Sat',
+          time_range: '10:30 AM – 2:00 PM',
+          upcoming_dates: [{ date: '2026-12-21', label: 'Mon, 21 Dec' }],
+          next_available_date: { date: '2026-12-21', label: 'Mon, 21 Dec' },
+        },
+      ],
+    });
+
+    renderAt('/specialists');
+
+    expect(await screen.findByText(/Dr\. Arijit Sen/i)).toBeInTheDocument();
+    expect(screen.getByText(/Apollo Medical/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /book slot/i })).toHaveAttribute('href', '/book/1');
   });
 
   it('renders a 404 Not Found page for unknown routes', () => {

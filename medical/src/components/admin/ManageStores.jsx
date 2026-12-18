@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ConfirmDialog from '../shared/ConfirmDialog';
 
 export default function ManageStores() {
-  useDocumentTitle('Manage Medical Stores');
+  useDocumentTitle('Manage Pharmacies');
   const toast = useToast();
 
   const [stores, setStores] = useState([]);
@@ -20,12 +20,14 @@ export default function ManageStores() {
   const [formData, setFormData] = useState({
     store_name: '',
     address: '',
+    city: '',
     contact_info: '',
     owner_id: '',
   });
 
   const storeNameId = useId();
   const addressId = useId();
+  const cityId = useId();
   const contactId = useId();
   const ownerId = useId();
   const tableCaptionId = useId();
@@ -35,13 +37,13 @@ export default function ManageStores() {
     setError('');
     try {
       const [storesData, ownersData] = await Promise.all([
-        api.get('/api/stores/admin'),
+        api.get('/api/super-admin/pharmacies'),
         api.get('/api/stores/owners'),
       ]);
       setStores(Array.isArray(storesData) ? storesData : []);
       setOwners(Array.isArray(ownersData) ? ownersData : []);
     } catch (err) {
-      setError(err.message || 'Failed to load medical stores.');
+      setError(err.message || 'Failed to load pharmacies.');
     } finally {
       setIsLoading(false);
     }
@@ -58,16 +60,27 @@ export default function ManageStores() {
       await api.post('/api/stores/add', {
         store_name: formData.store_name.trim(),
         address: formData.address.trim(),
+        city: formData.city.trim(),
         contact_info: formData.contact_info.trim(),
         owner_id: Number(formData.owner_id),
       });
       toast.success(`${formData.store_name.trim()} added successfully.`);
-      setFormData({ store_name: '', address: '', contact_info: '', owner_id: '' });
+      setFormData({ store_name: '', address: '', city: '', contact_info: '', owner_id: '' });
       await fetchData();
     } catch (err) {
-      toast.error(err.message || 'Failed to add medical store.');
+      toast.error(err.message || 'Failed to add pharmacy.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleApprovalChange = async (storeId, approval_status) => {
+    try {
+      await api.patch(`/api/super-admin/pharmacies/${storeId}/approval`, { approval_status });
+      toast.success(`Pharmacy status updated to ${approval_status}.`);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message || 'Could not update approval status.');
     }
   };
 
@@ -80,7 +93,7 @@ export default function ManageStores() {
       toast.success(`${deleteTarget.store_name} deleted.`);
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err.message || 'Could not delete medical store.');
+      toast.error(err.message || 'Could not delete pharmacy.');
       setDeleteTarget(null);
     } finally {
       setIsDeleting(false);
@@ -92,23 +105,24 @@ export default function ManageStores() {
       <header className="cp-page-header">
         <div>
           <h1>
-            Manage <span>Medical Stores</span>
+            Manage <span>Partner Pharmacies</span>
           </h1>
-          <p className="cp-page-subtitle">Register partner pharmacies and assign store owners.</p>
+          <p className="cp-page-subtitle">
+            Approve, suspend, or add partner pharmacies and inspect their doctors and bookings.
+          </p>
         </div>
       </header>
 
-      <section className="cp-card" aria-label="Add medical store form">
+      <section className="cp-card" aria-label="Add pharmacy form">
         <form className="cp-inline-form" onSubmit={handleSubmit}>
           <div className="cp-field">
-            <label htmlFor={storeNameId}>Store Name</label>
+            <label htmlFor={storeNameId}>Pharmacy Name</label>
             <input
               id={storeNameId}
-              name="store_name"
               type="text"
               placeholder="e.g. Apollo Care Pharmacy"
               value={formData.store_name}
-              onChange={(e) => setFormData((prev) => ({ ...prev, store_name: e.target.value }))}
+              onChange={(e) => setFormData((p) => ({ ...p, store_name: e.target.value }))}
               required
             />
           </div>
@@ -117,12 +131,22 @@ export default function ManageStores() {
             <label htmlFor={addressId}>Address</label>
             <input
               id={addressId}
-              name="address"
               type="text"
-              placeholder="Street, Town, District"
+              placeholder="Street, Landmark"
               value={formData.address}
-              onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))}
+              onChange={(e) => setFormData((p) => ({ ...p, address: e.target.value }))}
               required
+            />
+          </div>
+
+          <div className="cp-field">
+            <label htmlFor={cityId}>City / Town</label>
+            <input
+              id={cityId}
+              type="text"
+              placeholder="Ghatal"
+              value={formData.city}
+              onChange={(e) => setFormData((p) => ({ ...p, city: e.target.value }))}
             />
           </div>
 
@@ -130,25 +154,23 @@ export default function ManageStores() {
             <label htmlFor={contactId}>Contact Number</label>
             <input
               id={contactId}
-              name="contact_info"
               type="tel"
               placeholder="+91 9876543210"
               value={formData.contact_info}
-              onChange={(e) => setFormData((prev) => ({ ...prev, contact_info: e.target.value }))}
+              onChange={(e) => setFormData((p) => ({ ...p, contact_info: e.target.value }))}
               required
             />
           </div>
 
           <div className="cp-field">
-            <label htmlFor={ownerId}>Store Owner</label>
+            <label htmlFor={ownerId}>Pharmacy Owner Account</label>
             <select
               id={ownerId}
-              name="owner_id"
               value={formData.owner_id}
-              onChange={(e) => setFormData((prev) => ({ ...prev, owner_id: e.target.value }))}
+              onChange={(e) => setFormData((p) => ({ ...p, owner_id: e.target.value }))}
               required
             >
-              <option value="">Select Store Owner (Email)</option>
+              <option value="">Select Pharmacy Account</option>
               {owners.map((owner) => (
                 <option key={owner.id} value={owner.id}>
                   {owner.email}
@@ -159,7 +181,7 @@ export default function ManageStores() {
 
           <button type="submit" className="cp-btn cp-btn--primary" disabled={isSubmitting}>
             <Plus size={18} aria-hidden="true" />
-            <span>{isSubmitting ? 'Adding…' : 'Add Store'}</span>
+            <span>{isSubmitting ? 'Adding…' : 'Add Pharmacy'}</span>
           </button>
         </form>
       </section>
@@ -170,22 +192,17 @@ export default function ManageStores() {
         </div>
       )}
 
-      <div
-        tabIndex={0}
-        role="region"
-        aria-labelledby={tableCaptionId}
-        className="cp-table-wrapper"
-      >
+      <div tabIndex={0} role="region" aria-labelledby={tableCaptionId} className="cp-table-wrapper">
         <table className="cp-table">
           <caption id={tableCaptionId} className="visually-hidden">
-            Registered Medical Stores
+            Registered Partner Pharmacies
           </caption>
           <thead>
             <tr>
-              <th scope="col">Store Name</th>
+              <th scope="col">Pharmacy</th>
               <th scope="col">Owner Email</th>
-              <th scope="col">Address</th>
-              <th scope="col">Contact</th>
+              <th scope="col">Stats</th>
+              <th scope="col">Approval</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -193,13 +210,13 @@ export default function ManageStores() {
             {isLoading ? (
               <tr>
                 <td colSpan={5} className="cp-table__empty">
-                  Loading medical stores…
+                  Loading pharmacies…
                 </td>
               </tr>
             ) : stores.length === 0 ? (
               <tr>
                 <td colSpan={5} className="cp-table__empty">
-                  No medical stores registered yet.
+                  No pharmacies registered yet.
                 </td>
               </tr>
             ) : (
@@ -207,18 +224,34 @@ export default function ManageStores() {
                 <tr key={store.id}>
                   <td>
                     <strong>{store.store_name}</strong>
+                    <div className="cp-cell-sub">
+                      {store.address} {store.city ? `· ${store.city}` : ''}
+                    </div>
                   </td>
                   <td>{store.owner_email || <span className="cp-muted">Unassigned</span>}</td>
-                  <td>{store.address}</td>
-                  <td>{store.contact_info}</td>
+                  <td className="cp-mono" style={{ fontSize: '12.5px' }}>
+                    {store.doctor_count ?? 0} doctors · {store.booking_count ?? 0} bookings
+                  </td>
+                  <td>
+                    <select
+                      className="cp-select-control"
+                      style={{ minBlockSize: '34px', padding: '4px 8px', fontSize: '13px' }}
+                      value={store.approval_status || 'approved'}
+                      onChange={(e) => handleApprovalChange(store.id, e.target.value)}
+                      aria-label={`Approval status for ${store.store_name}`}
+                    >
+                      <option value="approved">Approved</option>
+                      <option value="pending">Pending</option>
+                      <option value="suspended">Suspended</option>
+                    </select>
+                  </td>
                   <td>
                     <button
                       type="button"
                       className="cp-btn cp-btn--danger cp-btn--sm"
                       onClick={() => setDeleteTarget(store)}
-                      aria-label={`Delete ${store.store_name}`}
                     >
-                      <Trash2 size={15} aria-hidden="true" />
+                      <Trash2 size={14} aria-hidden="true" />
                       <span>Delete</span>
                     </button>
                   </td>
@@ -231,13 +264,13 @@ export default function ManageStores() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Medical Store"
+        title="Delete Pharmacy"
         message={
           deleteTarget
-            ? `Are you sure you want to delete "${deleteTarget.store_name}"? Stores with linked doctors must be unlinked first.`
+            ? `Delete "${deleteTarget.store_name}"? Pharmacies with linked doctors or bookings cannot be deleted.`
             : ''
         }
-        confirmLabel="Delete Store"
+        confirmLabel="Delete Pharmacy"
         isBusy={isDeleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}

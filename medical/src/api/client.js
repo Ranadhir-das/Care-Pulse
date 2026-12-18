@@ -116,5 +116,6 @@ export const api = {
   get: (url, opts) => apiRequest(url, { method: 'GET', ...opts }),
   post: (url, body, opts) => apiRequest(url, { method: 'POST', body, ...opts }),
   put: (url, body, opts) => apiRequest(url, { method: 'PUT', body, ...opts }),
+  patch: (url, body, opts) => apiRequest(url, { method: 'PATCH', body, ...opts }),
   delete: (url, opts) => apiRequest(url, { method: 'DELETE', ...opts }),
 };

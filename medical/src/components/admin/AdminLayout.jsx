@@ -1,6 +1,7 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
+import NotificationBell from '../shared/NotificationBell';
 
 export default function AdminLayout() {
   return (
@@ -10,6 +11,10 @@ export default function AdminLayout() {
       </a>
       <AdminSidebar />
       <main id="main-content" className="cp-portal-main">
+        <div className="cp-portal-topbar">
+          <span className="cp-muted">CarePulse Super Admin — Full Platform Control</span>
+          <NotificationBell />
+        </div>
         <Outlet />
       </main>
     </div>

@@ -22,8 +22,10 @@ const envSchema = z.object({
     .optional()
     .transform((val) => val !== 'false' && val !== '0'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
-  JWT_EXPIRES_IN: z.string().min(1).default('2h'),
+  JWT_EXPIRES_IN: z.string().min(1).default('4h'),
   CLIENT_URL: z.string().default('http://localhost:5173,http://localhost:3000'),
+  RAZORPAY_KEY_ID: z.string().optional().default(''),
+  RAZORPAY_KEY_SECRET: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

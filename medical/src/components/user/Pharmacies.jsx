@@ -22,7 +22,7 @@ export default function Pharmacies() {
     try {
       const [storesData, schedData] = await Promise.all([
         api.get('/api/stores', { auth: false }),
-        api.get('/api/doctors/search', { auth: false }),
+        api.get('/api/public/chambers', { auth: false }),
       ]);
       setStores(Array.isArray(storesData) ? storesData : []);
       setSchedules(Array.isArray(schedData) ? schedData : []);
@@ -40,7 +40,7 @@ export default function Pharmacies() {
   const doctorsByStore = useMemo(() => {
     const map = new Map();
     schedules.forEach((entry) => {
-      const key = entry.store_id ?? entry.store_name;
+      const key = entry.pharmacy_id ?? entry.store_id ?? entry.pharmacy_name ?? entry.store_name;
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(entry);
     });
@@ -206,19 +206,34 @@ export default function Pharmacies() {
                       <p className="cp-pharmacy-roster__title">Visiting specialists</p>
                       {visitingDocs.length > 0 ? (
                         <ul className="cp-pharmacy-roster__list">
-                          {visitingDocs.map((doc) => (
-                            <li key={doc.assignment_id ?? `${doc.doctor_id}-${store.id}`}>
-                              <div>
-                                <strong>Dr. {doc.name}</strong>
-                                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                                  {doc.specialization} · {doc.available_days}
+                          {visitingDocs.map((doc) => {
+                            const docName = doc.doctor_name || doc.name;
+                            const scheduleId = doc.schedule_id ?? doc.assignment_id;
+                            return (
+                              <li key={scheduleId ?? `${doc.doctor_id}-${store.id}`}>
+                                <div>
+                                  <strong>Dr. {docName}</strong>
+                                  <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                                    {doc.specialization} · {doc.available_days}
+                                    {doc.time_range ? ` (${doc.time_range})` : ''}
+                                  </div>
                                 </div>
-                              </div>
-                              <span className="cp-mono" style={{ fontWeight: 500 }}>
-                                ₹{Number(doc.consultation_fee || 0).toLocaleString('en-IN')}
-                              </span>
-                            </li>
-                          ))}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <span className="cp-mono" style={{ fontWeight: 600 }}>
+                                    ₹{Number(doc.consultation_fee || 0).toLocaleString('en-IN')}
+                                  </span>
+                                  {scheduleId && (
+                                    <Link
+                                      to={`/book/${scheduleId}`}
+                                      className="cp-btn cp-btn--primary cp-btn--sm"
+                                    >
+                                      Book
+                                    </Link>
+                                  )}
+                                </div>
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
                         <p className="cp-muted" style={{ margin: 0, fontSize: '13px' }}>

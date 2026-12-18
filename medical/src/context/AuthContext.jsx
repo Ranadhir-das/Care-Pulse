@@ -26,7 +26,25 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
-  // Verify stored token against the server on boot
+  const refreshUser = useCallback(async () => {
+    const storedToken = getStoredToken();
+    if (!storedToken) return null;
+    try {
+      const data = await api.get('/api/auth/me');
+      if (data?.user) {
+        saveAuthStorage(storedToken, data.user);
+        setUser(data.user);
+        setToken(storedToken);
+        return data.user;
+      }
+      logout();
+      return null;
+    } catch {
+      logout();
+      return null;
+    }
+  }, [logout]);
+
   useEffect(() => {
     let active = true;
     const storedToken = getStoredToken();
@@ -82,8 +100,9 @@ export function AuthProvider({ children }) {
       login,
       signup,
       logout,
+      refreshUser,
     }),
-    [user, token, isLoading, login, signup, logout]
+    [user, token, isLoading, login, signup, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

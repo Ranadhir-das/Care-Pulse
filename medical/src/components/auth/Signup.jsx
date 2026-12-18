@@ -74,17 +74,17 @@ export default function Signup() {
           </div>
           <h2>Create your CarePulse patient profile</h2>
           <p>
-            Keep your contact information ready for specialist clinic visits and upcoming online
-            appointment booking across partner medical stores.
+            Search visiting specialists by disease, compare fees and distance, book confirmed time
+            slots, and download pharmacy-branded PDF prescriptions anytime.
           </p>
           <ul className="cp-auth-visual__list">
             <li>
               <Check size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Free patient registration with no hidden fees</span>
+              <span>Instant slot booking with live countdown & Google Maps directions</span>
             </li>
             <li>
               <Check size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Private record visible only to authorized clinic admins</span>
+              <span>Digital PDF prescriptions stored safely in your account</span>
             </li>
           </ul>
         </div>

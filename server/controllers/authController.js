@@ -10,27 +10,46 @@ const signAccessToken = (user) =>
     expiresIn: env.JWT_EXPIRES_IN,
   });
 
+const attachPharmacyForOwner = async (user) => {
+  if (user.role !== 'pharmacy') return { ...user, pharmacy: null };
+  const storeRes = await pool.query(
+    `SELECT id, store_name, address, city, pincode, latitude, longitude, contact_info, approval_status
+     FROM medical_stores
+     WHERE owner_id = $1
+     ORDER BY id ASC
+     LIMIT 1`,
+    [user.id]
+  );
+  return { ...user, pharmacy: storeRes.rows[0] || null };
+};
+
 const signupUser = async (req, res, next) => {
   try {
-    const { name, email, password, gender, dob, phone } = req.validated.body;
+    const { name, email, password, gender, dob, phone, blood_group, address } = req.validated.body;
     const normalizedEmail = email.trim().toLowerCase();
 
-    const existing = await pool.query(
-      'SELECT id FROM users WHERE LOWER(email) = $1',
-      [normalizedEmail]
-    );
+    const existing = await pool.query('SELECT id FROM users WHERE LOWER(email) = $1', [normalizedEmail]);
     if (existing.rows.length > 0) {
       return res.status(409).json({ error: 'An account with this email already exists' });
     }
 
     const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    // Always force 'user' role on public registration to prevent privilege escalation
+    // Always enforce 'user' role on public registration
     const result = await pool.query(
-      `INSERT INTO users (name, email, password, role, gender, dob, phone)
-       VALUES ($1, $2, $3, 'user', $4, $5, $6)
-       RETURNING id, name, email, role`,
-      [name.trim(), normalizedEmail, hashedPassword, gender || null, dob || null, phone?.trim() || null]
+      `INSERT INTO users (name, email, password, role, gender, dob, phone, blood_group, address)
+       VALUES ($1, $2, $3, 'user', $4, $5, $6, $7, $8)
+       RETURNING id, name, email, role, phone, gender, dob, blood_group, address`,
+      [
+        name.trim(),
+        normalizedEmail,
+        hashedPassword,
+        gender || null,
+        dob || null,
+        phone?.trim() || null,
+        blood_group?.trim() || null,
+        address?.trim() || null,
+      ]
     );
 
     const user = result.rows[0];
@@ -52,7 +71,9 @@ const loginUser = async (req, res, next) => {
     const normalizedEmail = email.trim().toLowerCase();
 
     const result = await pool.query(
-      'SELECT id, name, email, password, role FROM users WHERE LOWER(email) = $1',
+      `SELECT id, name, email, password, role, phone, gender, dob, blood_group, address, is_active
+       FROM users
+       WHERE LOWER(email) = $1`,
       [normalizedEmail]
     );
 
@@ -61,19 +82,29 @@ const loginUser = async (req, res, next) => {
     }
 
     const userRecord = result.rows[0];
-    const validPassword = await bcrypt.compare(password, userRecord.password);
+    if (userRecord.is_active === false) {
+      return res.status(403).json({ error: 'This account has been suspended. Contact support.' });
+    }
 
+    const validPassword = await bcrypt.compare(password, userRecord.password);
     if (!validPassword) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const user = {
+    const baseUser = {
       id: userRecord.id,
       name: userRecord.name,
       email: userRecord.email,
       role: userRecord.role,
+      phone: userRecord.phone,
+      gender: userRecord.gender,
+      dob: userRecord.dob,
+      blood_group: userRecord.blood_group,
+      address: userRecord.address,
     };
-    const token = signAccessToken(user);
+
+    const user = await attachPharmacyForOwner(baseUser);
+    const token = signAccessToken(baseUser);
 
     return res.status(200).json({
       token,
@@ -88,15 +119,50 @@ const loginUser = async (req, res, next) => {
 const getCurrentUser = async (req, res, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, email, role, phone, gender, dob FROM users WHERE id = $1',
+      `SELECT id, name, email, role, phone, gender, dob, blood_group, address, is_active
+       FROM users
+       WHERE id = $1`,
       [req.user.id]
     );
 
-    if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'User account no longer exists' });
+    if (result.rows.length === 0 || result.rows[0].is_active === false) {
+      return res.status(401).json({ error: 'Account is unavailable or suspended' });
     }
 
-    return res.status(200).json({ user: result.rows[0] });
+    const { is_active, ...cleanUser } = result.rows[0];
+    const user = await attachPharmacyForOwner(cleanUser);
+    return res.status(200).json({ user });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const updateProfile = async (req, res, next) => {
+  try {
+    const { name, phone, gender, dob, blood_group, address } = req.validated.body;
+
+    const result = await pool.query(
+      `UPDATE users
+       SET name = $1, phone = $2, gender = $3, dob = $4, blood_group = $5, address = $6
+       WHERE id = $7
+       RETURNING id, name, email, role, phone, gender, dob, blood_group, address`,
+      [
+        name.trim(),
+        phone?.trim() || null,
+        gender || null,
+        dob || null,
+        blood_group?.trim() || null,
+        address?.trim() || null,
+        req.user.id,
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const user = await attachPharmacyForOwner(result.rows[0]);
+    return res.status(200).json({ user, message: 'Profile updated successfully' });
   } catch (err) {
     return next(err);
   }
@@ -109,7 +175,7 @@ const getPatients = async (req, res, next) => {
     if (search) {
       const pattern = `%${search}%`;
       const result = await pool.query(
-        `SELECT id, name, email, phone, gender, dob
+        `SELECT id, name, email, phone, gender, dob, blood_group, is_active, created_at
          FROM users
          WHERE role = 'user'
            AND (name ILIKE $1 OR email ILIKE $1 OR COALESCE(phone, '') ILIKE $1)
@@ -120,7 +186,7 @@ const getPatients = async (req, res, next) => {
     }
 
     const result = await pool.query(
-      `SELECT id, name, email, phone, gender, dob
+      `SELECT id, name, email, phone, gender, dob, blood_group, is_active, created_at
        FROM users
        WHERE role = 'user'
        ORDER BY id DESC`
@@ -135,5 +201,6 @@ module.exports = {
   signupUser,
   loginUser,
   getCurrentUser,
+  updateProfile,
   getPatients,
 };

@@ -84,7 +84,7 @@ export default function Home() {
     let active = true;
 
     Promise.allSettled([
-      api.get('/api/doctors/search', { auth: false }),
+      api.get('/api/public/chambers', { auth: false }),
       api.get('/api/stores', { auth: false }),
       api.get('/api/public/overview', { auth: false }),
     ])
@@ -218,31 +218,52 @@ export default function Home() {
               </div>
             ) : schedules.length > 0 ? (
               <div className="cp-schedule-board__rows">
-                {schedules.slice(0, 4).map((item) => (
-                  <div
-                    className="cp-schedule-row"
-                    key={item.assignment_id ?? `${item.doctor_id}-${item.store_id}`}
-                  >
-                    <div className="cp-schedule-row__doc">
-                      <strong>Dr. {item.name}</strong>
-                      <span>{item.specialization}</span>
-                    </div>
-                    <div className="cp-schedule-row__store">
-                      <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
-                      <span>{item.store_name}</span>
-                    </div>
-                    <div className="cp-schedule-row__days">{item.available_days}</div>
-                    <div className="cp-schedule-row__fee">
-                      ₹{Number(item.consultation_fee || 0).toLocaleString('en-IN')}
-                    </div>
-                    <Link
-                      to={`/specialists?q=${encodeURIComponent(item.name)}`}
-                      className="cp-btn cp-btn--secondary cp-btn--sm"
+                {schedules.slice(0, 4).map((item) => {
+                  const docName = item.doctor_name || item.name;
+                  const storeName = item.pharmacy_name || item.store_name;
+                  const scheduleId = item.schedule_id ?? item.assignment_id;
+                  return (
+                    <div
+                      className="cp-schedule-row"
+                      key={scheduleId ?? `${item.doctor_id}-${item.pharmacy_id ?? item.store_id}`}
                     >
-                      Details
-                    </Link>
-                  </div>
-                ))}
+                      <div className="cp-schedule-row__doc">
+                        <strong>Dr. {docName}</strong>
+                        <span>{item.specialization}</span>
+                      </div>
+                      <div className="cp-schedule-row__store">
+                        <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
+                        <span>{storeName}</span>
+                      </div>
+                      <div className="cp-schedule-row__days">
+                        <div>{item.available_days}</div>
+                        {item.time_range && (
+                          <span className="cp-mono" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                            {item.time_range}
+                          </span>
+                        )}
+                      </div>
+                      <div className="cp-schedule-row__fee">
+                        ₹{Number(item.consultation_fee || 0).toLocaleString('en-IN')}
+                      </div>
+                      {scheduleId ? (
+                        <Link
+                          to={`/book/${scheduleId}`}
+                          className="cp-btn cp-btn--primary cp-btn--sm"
+                        >
+                          Book slot
+                        </Link>
+                      ) : (
+                        <Link
+                          to={`/specialists?q=${encodeURIComponent(docName)}`}
+                          className="cp-btn cp-btn--secondary cp-btn--sm"
+                        >
+                          Details
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div style={{ padding: '20px 4px' }} className="cp-muted">
@@ -274,28 +295,28 @@ export default function Home() {
           <div className="cp-steps-grid">
             <article className="cp-step-card">
               <span className="cp-step-card__num">01</span>
-              <h3>Search by specialty or symptom</h3>
+              <h3>Search by disease & compare</h3>
               <p>
-                Filter visiting doctors by medical field, condition expertise, visiting day, or
-                consultation fee to narrow down the right specialist.
+                Search visiting doctors by symptom or specialty, enable GPS to see distance in km,
+                and compare consultation fees, weekly days, and timings side-by-side.
               </p>
             </article>
 
             <article className="cp-step-card">
               <span className="cp-step-card__num">02</span>
-              <h3>Check the local store schedule</h3>
+              <h3>Reserve your exact time slot</h3>
               <p>
-                Review exact clinic days, medical store addresses, and direct pharmacy phone numbers
-                so you know when the doctor is in town.
+                Pick an open visiting date and time slot, pay the upfront booking fee online, and
+                receive your instant Token # sent directly to the pharmacy desk.
               </p>
             </article>
 
             <article className="cp-step-card">
               <span className="cp-step-card__num">03</span>
-              <h3>Confirm and visit with clarity</h3>
+              <h3>Track countdown & prescriptions</h3>
               <p>
-                Call the partner medical store to hold your serial number, arrive prepared with
-                previous reports, and pick up prescribed medicines on-site.
+                Follow the live countdown timer and Google Maps directions to the pharmacy, then
+                download your branded PDF prescription anytime from your patient dashboard.
               </p>
             </article>
           </div>

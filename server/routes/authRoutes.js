@@ -4,13 +4,15 @@ const {
   signupUser,
   loginUser,
   getCurrentUser,
+  updateProfile,
   getPatients,
 } = require('../controllers/authController');
-const { verifyToken, verifyAdmin } = require('../middleware/authMiddleware');
+const { verifyToken, verifySuperAdmin } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validate');
 const {
   signupBodySchema,
   loginBodySchema,
+  updateProfileBodySchema,
   patientsQuerySchema,
 } = require('../validation/schemas');
 const env = require('../config/env');
@@ -29,6 +31,7 @@ const authLimiter = rateLimit({
 router.post('/signup', authLimiter, validate({ body: signupBodySchema }), signupUser);
 router.post('/login', authLimiter, validate({ body: loginBodySchema }), loginUser);
 router.get('/me', verifyToken, getCurrentUser);
-router.get('/patients', verifyAdmin, validate({ query: patientsQuerySchema }), getPatients);
+router.put('/profile', verifyToken, validate({ body: updateProfileBodySchema }), updateProfile);
+router.get('/patients', verifySuperAdmin, validate({ query: patientsQuerySchema }), getPatients);
 
 module.exports = router;
