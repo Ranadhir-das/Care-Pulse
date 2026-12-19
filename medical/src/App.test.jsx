@@ -1,20 +1,23 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AppRoutes } from './App';
 
 const renderAt = (initialPath = '/') =>
   render(
-    <ToastProvider>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[initialPath]}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[initialPath]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 
 describe('CarePulse frontend pages, routing & resilience', () => {
@@ -169,6 +172,21 @@ describe('CarePulse frontend pages, routing & resilience', () => {
     expect(screen.getByRole('button', { name: /show password/i })).toHaveAttribute(
       'aria-pressed',
       'false'
+    );
+  });
+
+  it('toggles light and dark theme cleanly from the top navbar', () => {
+    renderAt('/care-services');
+
+    const toggle = screen.getByRole('button', { name: /switch to dark mode/i });
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    fireEvent.click(toggle);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('carepulse_theme')).toBe('dark');
+    expect(screen.getByRole('button', { name: /switch to light mode/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
     );
   });
 });

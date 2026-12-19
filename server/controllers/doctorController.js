@@ -12,7 +12,19 @@ const getDoctorCount = async (req, res, next) => {
 const getAllDoctors = async (req, res, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, specialization, disease_expertise FROM doctors ORDER BY name ASC'
+      `SELECT d.id, d.name, d.qualification, d.registration_no, d.specialization,
+              COALESCE(d.disease_expertise, '{}') AS disease_expertise,
+              d.experience_years, d.is_active,
+              COUNT(sd.id) FILTER (WHERE sd.is_active = true)::int AS chamber_count,
+              COALESCE(
+                ARRAY_AGG(DISTINCT s.store_name) FILTER (WHERE sd.is_active = true AND s.store_name IS NOT NULL),
+                '{}'
+              ) AS pharmacy_names
+       FROM doctors d
+       LEFT JOIN store_doctors sd ON sd.doctor_id = d.id
+       LEFT JOIN medical_stores s ON s.id = sd.store_id
+       GROUP BY d.id
+       ORDER BY d.name ASC`
     );
     return res.status(200).json(result.rows);
   } catch (err) {
@@ -66,16 +78,30 @@ const searchDoctors = async (req, res, next) => {
 
 const addDoctor = async (req, res, next) => {
   try {
-    const { name, specialization, disease_expertise } = req.validated.body;
+    const {
+      name,
+      specialization,
+      disease_expertise,
+      qualification,
+      registration_no,
+      experience_years,
+    } = req.validated.body;
     const cleanedExpertise = disease_expertise
       .map((item) => item.trim())
       .filter(Boolean);
 
     const result = await pool.query(
-      `INSERT INTO doctors (name, specialization, disease_expertise)
-       VALUES ($1, $2, $3)
-       RETURNING id, name, specialization, disease_expertise`,
-      [name.trim(), specialization.trim(), cleanedExpertise]
+      `INSERT INTO doctors (name, qualification, registration_no, specialization, disease_expertise, experience_years)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, name, qualification, registration_no, specialization, disease_expertise, experience_years`,
+      [
+        name.trim(),
+        qualification?.trim() || 'MBBS',
+        registration_no?.trim() || null,
+        specialization.trim(),
+        cleanedExpertise,
+        experience_years ?? 5,
+      ]
     );
 
     return res.status(201).json(result.rows[0]);
@@ -87,17 +113,37 @@ const addDoctor = async (req, res, next) => {
 const updateDoctor = async (req, res, next) => {
   try {
     const { id } = req.validated.params;
-    const { name, specialization, disease_expertise } = req.validated.body;
+    const {
+      name,
+      specialization,
+      disease_expertise,
+      qualification,
+      registration_no,
+      experience_years,
+    } = req.validated.body;
     const cleanedExpertise = disease_expertise
       .map((item) => item.trim())
       .filter(Boolean);
 
     const result = await pool.query(
       `UPDATE doctors
-       SET name = $1, specialization = $2, disease_expertise = $3
-       WHERE id = $4
-       RETURNING id, name, specialization, disease_expertise`,
-      [name.trim(), specialization.trim(), cleanedExpertise, id]
+       SET name = $1,
+           qualification = COALESCE($2, qualification),
+           registration_no = $3,
+           specialization = $4,
+           disease_expertise = $5,
+           experience_years = COALESCE($6, experience_years)
+       WHERE id = $7
+       RETURNING id, name, qualification, registration_no, specialization, disease_expertise, experience_years`,
+      [
+        name.trim(),
+        qualification?.trim() || null,
+        registration_no?.trim() || null,
+        specialization.trim(),
+        cleanedExpertise,
+        experience_years ?? null,
+        id,
+      ]
     );
 
     if (result.rowCount === 0) {

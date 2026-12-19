@@ -1,9 +1,19 @@
-import React, { useState, useEffect, useCallback, useId } from 'react';
-import { Plus, Pencil, Trash2, CalendarPlus, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
+import { Plus, Pencil, Trash2, CalendarPlus, X, Search, Clock } from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ConfirmDialog from '../shared/ConfirmDialog';
+
+const formatTime12h = (hhmm) => {
+  if (!hhmm) return '';
+  const [hStr, mStr] = String(hhmm).split(':');
+  const h = Number(hStr);
+  if (Number.isNaN(h)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${mStr || '00'} ${suffix}`;
+};
 
 const WEEKDAYS = [
   { id: 1, short: 'Mon' },
@@ -48,6 +58,8 @@ export default function PharmacyDoctors() {
   const toast = useToast();
 
   const [doctors, setDoctors] = useState([]);
+  const [search, setSearch] = useState('');
+  const [showForm, setShowForm] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -60,19 +72,34 @@ export default function PharmacyDoctors() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const searchId = useId();
   const tableCaptionId = useId();
 
   const fetchDoctors = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await api.get('/api/pharmacy/doctors');
-      setDoctors(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setDoctors(list);
+      if (list.length === 0) setShowForm(true);
     } catch (err) {
       toast.error(err.message || 'Failed to load pharmacy doctors.');
     } finally {
       setIsLoading(false);
     }
   }, [toast]);
+
+  const filteredDoctors = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return doctors;
+    return doctors.filter(
+      (doc) =>
+        (doc.name || '').toLowerCase().includes(q) ||
+        (doc.specialization || '').toLowerCase().includes(q) ||
+        (doc.available_days || '').toLowerCase().includes(q) ||
+        (doc.disease_expertise || []).some((t) => t.toLowerCase().includes(q))
+    );
+  }, [doctors, search]);
 
   useEffect(() => {
     fetchDoctors();
@@ -113,6 +140,7 @@ export default function PharmacyDoctors() {
 
   const handleEditClick = (item) => {
     setEditingId(item.schedule_id);
+    setShowForm(true);
     setForm({
       name: item.name || '',
       qualification: item.qualification || 'MBBS',
@@ -137,6 +165,7 @@ export default function PharmacyDoctors() {
   const handleCancelEdit = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setShowForm(false);
   };
 
   const handleSubmit = async (e) => {
@@ -181,6 +210,7 @@ export default function PharmacyDoctors() {
       }
       setEditingId(null);
       setForm(EMPTY_FORM);
+      setShowForm(false);
       await fetchDoctors();
     } catch (err) {
       toast.error(err.message || 'Could not save doctor schedule.');
@@ -218,24 +248,38 @@ export default function PharmacyDoctors() {
       <header className="cp-page-header">
         <div>
           <h1>
-            Doctors &amp; <span className="cp-accent-store">Chamber Schedules</span>
+            Doctors &amp; <span className="cp-accent-store">Chamber Timing</span>
           </h1>
           <p className="cp-page-subtitle">
-            Add, update, or remove visiting specialists with diseases treated, fees, weekly days,
-            specific visit dates, and exact time ranges.
+            Manage visiting doctors, consultation/booking fees, weekly days, visit dates, and slot timings.
           </p>
         </div>
+        <button
+          type="button"
+          className={`cp-btn cp-btn--sm ${showForm ? 'cp-btn--secondary' : 'cp-btn--primary'}`}
+          onClick={() => {
+            if (showForm) {
+              handleCancelEdit();
+            } else {
+              setEditingId(null);
+              setForm(EMPTY_FORM);
+              setShowForm(true);
+            }
+          }}
+        >
+          {showForm ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+          <span>{showForm ? 'Close Form' : 'Add Visiting Doctor'}</span>
+        </button>
       </header>
 
       {/* Add / Edit Doctor + Schedule Builder */}
-      <section className="cp-card">
+      {showForm && (
+      <section className="cp-card cp-drawer-form-card">
         <div className="cp-card__header">
           <h2>{editingId ? `Editing Dr. ${form.name}` : 'Add Visiting Doctor & Schedule'}</h2>
-          {editingId && (
-            <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={handleCancelEdit}>
-              Cancel Edit
-            </button>
-          )}
+          <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={handleCancelEdit}>
+            Cancel
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '18px' }}>
@@ -504,6 +548,27 @@ export default function PharmacyDoctors() {
           </div>
         </form>
       </section>
+      )}
+
+      {/* Search Toolbar */}
+      <div className="cp-toolbar-card">
+        <div className="cp-search-inline cp-toolbar-search">
+          <label htmlFor={searchId} className="visually-hidden">
+            Search visiting doctors
+          </label>
+          <Search size={16} className="cp-search-inline__icon" aria-hidden="true" />
+          <input
+            id={searchId}
+            type="search"
+            placeholder="Search by doctor name, specialty, disease, or visiting day…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <span className="cp-mono cp-muted" style={{ fontSize: '13px' }}>
+          {filteredDoctors.length} of {doctors.length} doctors
+        </span>
+      </div>
 
       {/* Doctors Table */}
       <div tabIndex={0} role="region" aria-labelledby={tableCaptionId} className="cp-table-wrapper">
@@ -527,14 +592,16 @@ export default function PharmacyDoctors() {
                   Loading doctors…
                 </td>
               </tr>
-            ) : doctors.length === 0 ? (
+            ) : filteredDoctors.length === 0 ? (
               <tr>
                 <td colSpan={5} className="cp-table__empty">
-                  No visiting doctors added yet. Use the form above to add your first doctor.
+                  {search
+                    ? 'No visiting doctors match your search.'
+                    : 'No visiting doctors added yet. Click "Add Visiting Doctor" to publish your first schedule.'}
                 </td>
               </tr>
             ) : (
-              doctors.map((doc) => (
+              filteredDoctors.map((doc) => (
                 <tr key={doc.schedule_id} style={{ opacity: doc.is_active ? 1 : 0.55 }}>
                   <td>
                     <strong>Dr. {doc.name}</strong>
@@ -557,8 +624,14 @@ export default function PharmacyDoctors() {
                   </td>
                   <td>
                     <span className="cp-badge cp-badge--info cp-mono">{doc.available_days}</span>
+                    {doc.start_time && doc.end_time && (
+                      <div className="cp-cell-sub cp-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        <Clock size={11} aria-hidden="true" />
+                        {formatTime12h(doc.start_time)} – {formatTime12h(doc.end_time)}
+                      </div>
+                    )}
                     {doc.specific_dates?.length > 0 && (
-                      <div className="cp-cell-sub" style={{ marginTop: '4px' }}>
+                      <div className="cp-cell-sub" style={{ marginTop: '2px' }}>
                         +{doc.specific_dates.length} date rule(s)
                       </div>
                     )}

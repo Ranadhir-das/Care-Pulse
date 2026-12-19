@@ -1,22 +1,30 @@
 :root {
+  color-scheme: light dark;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Crisp light-blue & pure-white clinical palette */
+  /* Crisp light-blue & pure-white clinical palette (Default Light Mode) */
   --canvas: #f8fbff;
   --surface: #ffffff;
+  --surface-subtle: #f5f9ff;
   --raised: #eff6ff;
+  --border: #dbeafe;
+  --border-subtle: #e2e8f0;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
   --ink: #0f172a;
   --ink-secondary: #334155;
   --muted: #64748b;
   --hairline: rgba(15, 23, 42, 0.08);
   --hairline-strong: rgba(37, 99, 235, 0.22);
 
-  /* Staff portal neutrals */
-  --portal-canvas: #f8fafc;
-  --portal-sidebar: #0f172a;
-  --portal-sidebar-hover: #1e293b;
+  /* Staff portal surfaces */
+  --portal-canvas: #f3f8ff;
+  --portal-bg: linear-gradient(180deg, #f8fbff 0%, #eff5ff 100%);
+  --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
+  --sidebar-border: #dbeafe;
+  --topbar-bg: rgba(255, 255, 255, 0.86);
 
   /* Primary medical blue & sky gradients */
   --primary: #2563eb;
@@ -27,6 +35,8 @@
 
   --grad-hero: linear-gradient(135deg, #f8fbff 0%, #e0eeff 52%, #c7e0ff 100%);
   --grad-banner: linear-gradient(135deg, #f8fbff 0%, #eaf3ff 55%, #dbeafe 100%);
+  --grad-dash-hero: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
+  --grad-dash-store: linear-gradient(135deg, #ffffff 0%, #eff6ff 56%, #dcfce7 100%);
   --grad-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   --grad-primary-hover: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
   --grad-navy: linear-gradient(145deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
@@ -64,6 +74,74 @@
 
   /* Layout */
   --container-max: 1200px;
-  --sidebar-width: 256px;
-  --sidebar-width-compact: 72px;
+  --sidebar-width: 264px;
+  --sidebar-width-compact: 76px;
+  --topbar-height: 64px;
+
+  accent-color: var(--primary);
+}
+
+:root[data-theme='light'],
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+
+  --canvas: #09111f;
+  --surface: #0f1a2d;
+  --surface-subtle: #132138;
+  --raised: #172742;
+  --border: rgba(96, 165, 250, 0.22);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --input-bg: #0c1626;
+  --input-border: rgba(148, 163, 184, 0.28);
+  --ink: #f1f5f9;
+  --ink-secondary: #cbd5e1;
+  --muted: #94a3b8;
+  --hairline: rgba(148, 163, 184, 0.14);
+  --hairline-strong: rgba(96, 165, 250, 0.28);
+
+  --portal-canvas: #09111f;
+  --portal-bg: linear-gradient(180deg, #09111f 0%, #0d1729 100%);
+  --sidebar-bg: linear-gradient(180deg, #0d1729 0%, #0b1424 100%);
+  --sidebar-border: rgba(148, 163, 184, 0.15);
+  --topbar-bg: rgba(13, 23, 41, 0.88);
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --primary-ink: #93c5fd;
+  --sky-accent: #38bdf8;
+
+  --grad-hero: linear-gradient(135deg, #09111f 0%, #10203a 55%, #172d52 100%);
+  --grad-banner: linear-gradient(135deg, #0e192c 0%, #132542 58%, #183054 100%);
+  --grad-dash-hero: linear-gradient(135deg, #101e35 0%, #142744 58%, #1a3359 100%);
+  --grad-dash-store: linear-gradient(135deg, #0f1f33 0%, #12283d 58%, #10323c 100%);
+  --grad-primary: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  --grad-primary-hover: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  --grad-navy: linear-gradient(145deg, #172554 0%, #1e3a8a 60%, #2563eb 100%);
+  --grad-soft-card: linear-gradient(180deg, #111e33 0%, #0f1a2d 100%);
+
+  --store: #10b981;
+  --store-hover: #34d399;
+  --store-soft: rgba(16, 185, 129, 0.16);
+
+  --danger: #f87171;
+  --danger-hover: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --warning-bg: rgba(234, 179, 8, 0.16);
+  --warning-text: #fde047;
+  --success-bg: rgba(34, 197, 94, 0.16);
+  --success-text: #86efac;
+  --info-bg: rgba(56, 189, 248, 0.16);
+  --info-text: #7dd3fc;
+
+  --shadow-sm: 0 1px 4px rgba(2, 6, 23, 0.45);
+  --shadow-md: 0 10px 28px rgba(2, 6, 23, 0.55);
+  --shadow-lg: 0 22px 48px rgba(2, 6, 23, 0.65);
+
+  accent-color: var(--primary);
 }

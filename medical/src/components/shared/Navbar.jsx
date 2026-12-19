@@ -4,6 +4,7 @@ import { Menu, X, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS = [
   { label: 'Specialists', path: '/specialists' },
@@ -91,6 +92,7 @@ export default function Navbar() {
           </ul>
 
           <div className="cp-nav__actions">
+            <ThemeToggle />
             {isAuthenticated ? (
               <>
                 <NotificationBell />

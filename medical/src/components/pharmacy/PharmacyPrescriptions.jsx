@@ -26,7 +26,7 @@ export default function PharmacyPrescriptions() {
   const [bookings, setBookings] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(
-    searchParams.get('appointmentId') || ''
+    searchParams.get('appointmentId') || searchParams.get('bookingId') || ''
   );
 
   const [vitals, setVitals] = useState({ bp: '', pulse: '', temp: '', weight: '', spo2: '' });

@@ -753,13 +753,13 @@
   gap: 18px;
   padding: 22px 26px;
   border-radius: var(--radius-xl);
-  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
-  border: 1px solid #bfdbfe;
+  background: var(--grad-dash-hero);
+  border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(37, 99, 235, 0.06);
 }
 
 .cp-dash-hero--store {
-  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 58%, #e0f2fe 100%);
+  background: var(--grad-dash-store);
 }
 
 .cp-dash-hero__copy {
@@ -1386,6 +1386,281 @@ a.cp-kpi-card:hover {
   a.cp-kpi-card:hover {
     transform: none;
   }
+}
+
+/* ============================================================================
+ * Theme Toggle Button (Public Top Navbar + Portal Top Nav)
+ * ============================================================================ */
+.cp-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease),
+    border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.cp-theme-toggle--labeled {
+  inline-size: auto;
+  padding-inline: 12px;
+}
+
+.cp-theme-toggle:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.cp-theme-toggle:active {
+  transform: scale(0.96);
+}
+
+.cp-theme-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cp-theme-toggle__label {
+  white-space: nowrap;
+}
+
+/* ============================================================================
+ * Clean Toolbar Cards, Collapsible Drawer Forms & Compact Selects
+ * ============================================================================ */
+.cp-toolbar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cp-toolbar-search {
+  flex: 1 1 260px;
+  min-inline-size: 200px;
+}
+
+.cp-drawer-form-card {
+  border-color: var(--primary);
+  background: var(--grad-soft-card);
+  box-shadow: var(--shadow-md);
+}
+
+.cp-select-control--compact {
+  min-block-size: 36px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* ============================================================================
+ * Comprehensive Dark Theme Overrides across Public, Auth & Portal Surfaces
+ * ============================================================================ */
+[data-theme='dark'] .cp-header {
+  background: rgba(11, 18, 32, 0.92);
+  border-block-end-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-nav-toggle {
+  border-color: var(--input-border);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .cp-scene-hero__bg::after {
+  background: linear-gradient(
+    90deg,
+    rgba(9, 17, 31, 0.94) 0%,
+    rgba(13, 25, 46, 0.86) 55%,
+    rgba(15, 29, 54, 0.68) 100%
+  );
+}
+
+[data-theme='dark'] .cp-scene-hero__bg img {
+  opacity: 0.45;
+}
+
+[data-theme='dark'] .cp-hero-search,
+[data-theme='dark'] .cp-schedule-board,
+[data-theme='dark'] .cp-step-card,
+[data-theme='dark'] .cp-specialty-card,
+[data-theme='dark'] .cp-store-ledger,
+[data-theme='dark'] .cp-doctor-card,
+[data-theme='dark'] .cp-pharmacy-card,
+[data-theme='dark'] .cp-service-card,
+[data-theme='dark'] .cp-auth-form,
+[data-theme='dark'] .cp-state-card,
+[data-theme='dark'] .cp-empty-state,
+[data-theme='dark'] .cp-accordion details {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .cp-section--surface {
+  background: #0d1729;
+  border-block-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-field input,
+[data-theme='dark'] .cp-field select,
+[data-theme='dark'] .cp-field textarea,
+[data-theme='dark'] .cp-select-control,
+[data-theme='dark'] .cp-search-input-wrap input,
+[data-theme='dark'] .cp-map-search input {
+  background: var(--input-bg);
+  border-color: var(--input-border);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .cp-btn--secondary {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .cp-btn--secondary:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+[data-theme='dark'] .cp-icon-btn {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--ink-secondary);
+}
+
+[data-theme='dark'] .cp-icon-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+[data-theme='dark'] .cp-table-wrapper {
+  background: var(--surface);
+  border-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-table thead {
+  background: var(--surface-subtle);
+  border-block-end-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-table tbody tr {
+  border-block-end-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-table tbody tr:hover {
+  background: var(--raised);
+}
+
+[data-theme='dark'] .cp-tag,
+[data-theme='dark'] .cp-chip {
+  background: var(--raised);
+  border-color: var(--border);
+  color: var(--primary-ink);
+}
+
+[data-theme='dark'] .cp-chip--active,
+[data-theme='dark'] .cp-chip[aria-pressed='true'] {
+  background: var(--grad-primary);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+[data-theme='dark'] .cp-kpi-card,
+[data-theme='dark'] .cp-dash-panel,
+[data-theme='dark'] .cp-spotlight-card,
+[data-theme='dark'] .cp-quick-book-card,
+[data-theme='dark'] .cp-setup-bar,
+[data-theme='dark'] .cp-dialog {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .cp-kpi-icon--blue {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+[data-theme='dark'] .cp-kpi-icon--sky {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+
+[data-theme='dark'] .cp-kpi-icon--emerald {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+[data-theme='dark'] .cp-kpi-icon--indigo {
+  background: rgba(129, 140, 248, 0.18);
+  color: #a5b4fc;
+}
+
+[data-theme='dark'] .cp-clean-list__row {
+  border-block-end-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-token-mini {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .cp-filter-pills {
+  background: var(--input-bg);
+  border-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-filter-pill--active {
+  background: var(--raised);
+  color: var(--primary-ink);
+}
+
+[data-theme='dark'] .cp-slot-btn:disabled {
+  background: #141f33;
+  color: #64748b;
+  border-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-countdown--live {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.3);
+}
+
+[data-theme='dark'] .cp-countdown--done {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  border-color: var(--border-subtle);
+}
+
+[data-theme='dark'] .cp-notif-item--unread button:hover {
+  background: var(--raised);
+}
+
+[data-theme='dark'] .cp-leaflet-container,
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: brightness(0.86) contrast(1.06);
 }
 
 /* ============================================================================

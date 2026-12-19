@@ -1,6 +1,16 @@
-import React, { useState, useEffect, useCallback, useId } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, FileText, CheckCircle2, UserCheck } from 'lucide-react';
+import {
+  RefreshCw,
+  FileText,
+  CheckCircle2,
+  UserCheck,
+  Search,
+  CalendarCheck,
+  Clock,
+  IndianRupee,
+  UserX,
+} from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -15,14 +25,36 @@ const STATUS_BADGE = {
   pending_payment: 'warning',
 };
 
+const todayISO = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const formatTime12h = (hhmm) => {
+  if (!hhmm) return '';
+  const [hStr, mStr] = String(hhmm).split(':');
+  const h = Number(hStr);
+  if (Number.isNaN(h)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${mStr || '00'} ${suffix}`;
+};
+
 export default function PharmacyBookings() {
-  useDocumentTitle('Incoming Patient Bookings');
+  useDocumentTitle('Incoming Bookings Queue');
   const toast = useToast();
 
   const [bookings, setBookings] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
+  const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+
+  const searchId = useId();
   const tableCaptionId = useId();
 
   const fetchBookings = useCallback(async () => {
@@ -44,36 +76,152 @@ export default function PharmacyBookings() {
     fetchBookings();
   }, [fetchBookings]);
 
+  const filteredBookings = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return bookings;
+    return bookings.filter(
+      (b) =>
+        (b.patient_name || '').toLowerCase().includes(q) ||
+        (b.patient_phone || '').toLowerCase().includes(q) ||
+        (b.doctor_name || '').toLowerCase().includes(q) ||
+        (b.booking_code || '').toLowerCase().includes(q) ||
+        String(b.token_number || '').includes(q)
+    );
+  }, [bookings, search]);
+
+  const metrics = useMemo(() => {
+    const waiting = filteredBookings.filter((b) => b.status === 'confirmed').length;
+    const checkedIn = filteredBookings.filter((b) =>
+      ['checked_in', 'in_consultation'].includes(b.status)
+    ).length;
+    const dueTotal = filteredBookings
+      .filter((b) => ['confirmed', 'checked_in', 'in_consultation'].includes(b.status))
+      .reduce((sum, b) => sum + Number(b.due_at_pharmacy || 0), 0);
+    return { total: filteredBookings.length, waiting, checkedIn, dueTotal };
+  }, [filteredBookings]);
+
   const handleStatusChange = async (id, nextStatus) => {
+    setBusyId(id);
     try {
       await api.patch(`/api/pharmacy/bookings/${id}/status`, { status: nextStatus });
       toast.success(`Booking marked as ${nextStatus.replace('_', ' ')}.`);
-      fetchBookings();
+      await fetchBookings();
     } catch (err) {
       toast.error(err.message || 'Failed to update status.');
+    } finally {
+      setBusyId(null);
     }
   };
+
+  const today = todayISO();
 
   return (
     <div className="cp-portal-page">
       <header className="cp-page-header">
         <div>
           <h1>
-            Incoming <span className="cp-accent-store">Bookings Queue</span>
+            Bookings <span className="cp-accent-store">Queue</span>
           </h1>
           <p className="cp-page-subtitle">
-            All paid patient slot bookings routed to your pharmacy, with token numbers and Rx handoff.
+            Manage patient check-ins, track counter balances due, and jump directly to PDF prescriptions.
           </p>
         </div>
-        <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={fetchBookings}>
-          <RefreshCw size={15} aria-hidden="true" />
+        <button
+          type="button"
+          className="cp-btn cp-btn--secondary cp-btn--sm"
+          onClick={fetchBookings}
+          disabled={isLoading}
+        >
+          <RefreshCw size={15} className={isLoading ? 'cp-spin' : ''} aria-hidden="true" />
           <span>Refresh</span>
         </button>
       </header>
 
-      <div className="cp-card" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+      <section className="cp-kpi-grid cp-kpi-grid--4" aria-label="Queue summary">
+        <div className="cp-kpi-card">
+          <div className="cp-kpi-card__top">
+            <span className="cp-kpi-card__label">Bookings in View</span>
+            <span className="cp-kpi-icon cp-kpi-icon--blue" aria-hidden="true">
+              <CalendarCheck size={16} />
+            </span>
+          </div>
+          <p className="cp-kpi-card__value">{isLoading ? '—' : metrics.total}</p>
+        </div>
+        <div className="cp-kpi-card">
+          <div className="cp-kpi-card__top">
+            <span className="cp-kpi-card__label">Waiting Check-In</span>
+            <span className="cp-kpi-icon cp-kpi-icon--sky" aria-hidden="true">
+              <Clock size={16} />
+            </span>
+          </div>
+          <p className="cp-kpi-card__value">{isLoading ? '—' : metrics.waiting}</p>
+        </div>
+        <div className="cp-kpi-card">
+          <div className="cp-kpi-card__top">
+            <span className="cp-kpi-card__label">Checked In Now</span>
+            <span className="cp-kpi-icon cp-kpi-icon--emerald" aria-hidden="true">
+              <UserCheck size={16} />
+            </span>
+          </div>
+          <p className="cp-kpi-card__value">{isLoading ? '—' : metrics.checkedIn}</p>
+        </div>
+        <div className="cp-kpi-card">
+          <div className="cp-kpi-card__top">
+            <span className="cp-kpi-card__label">Due at Counter</span>
+            <span className="cp-kpi-icon cp-kpi-icon--indigo" aria-hidden="true">
+              <IndianRupee size={16} />
+            </span>
+          </div>
+          <p className="cp-kpi-card__value">
+            {isLoading ? '—' : `₹${metrics.dueTotal.toLocaleString('en-IN')}`}
+          </p>
+        </div>
+      </section>
+
+      <div className="cp-toolbar-card">
+        <div className="cp-search-inline cp-toolbar-search">
+          <label htmlFor={searchId} className="visually-hidden">
+            Search queue by patient, phone, token, or doctor
+          </label>
+          <Search size={16} className="cp-search-inline__icon" aria-hidden="true" />
+          <input
+            id={searchId}
+            type="search"
+            placeholder="Search patient, phone, token #, booking code, or doctor…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="cp-filter-pills" role="group" aria-label="Quick date filter">
+          <button
+            type="button"
+            className={`cp-filter-pill ${dateFilter === '' ? 'cp-filter-pill--active' : ''}`}
+            aria-pressed={dateFilter === ''}
+            onClick={() => setDateFilter('')}
+          >
+            All Dates
+          </button>
+          <button
+            type="button"
+            className={`cp-filter-pill ${dateFilter === today ? 'cp-filter-pill--active' : ''}`}
+            aria-pressed={dateFilter === today}
+            onClick={() => setDateFilter(today)}
+          >
+            Today
+          </button>
+        </div>
+
+        <input
+          type="date"
+          className="cp-select-control cp-select-control--compact"
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          aria-label="Filter bookings by specific date"
+        />
+
         <select
-          className="cp-select-control"
+          className="cp-select-control cp-select-control--compact"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter bookings by status"
@@ -84,21 +232,8 @@ export default function PharmacyBookings() {
           <option value="in_consultation">In Consultation</option>
           <option value="completed">Completed</option>
           <option value="cancelled">Cancelled</option>
+          <option value="no_show">No Show</option>
         </select>
-
-        <input
-          type="date"
-          className="cp-select-control"
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          aria-label="Filter bookings by visit date"
-        />
-
-        {dateFilter && (
-          <button type="button" className="cp-btn cp-btn--ghost cp-btn--sm" onClick={() => setDateFilter('')}>
-            Clear date
-          </button>
-        )}
       </div>
 
       <div tabIndex={0} role="region" aria-labelledby={tableCaptionId} className="cp-table-wrapper">
@@ -111,8 +246,8 @@ export default function PharmacyBookings() {
               <th scope="col">Token / Ref</th>
               <th scope="col">Patient</th>
               <th scope="col">Doctor</th>
-              <th scope="col">Slot Date &amp; Time</th>
-              <th scope="col">Payment</th>
+              <th scope="col">Visit Slot</th>
+              <th scope="col">Payment Split</th>
               <th scope="col">Status</th>
               <th scope="col">Actions</th>
             </tr>
@@ -124,14 +259,14 @@ export default function PharmacyBookings() {
                   Loading bookings…
                 </td>
               </tr>
-            ) : bookings.length === 0 ? (
+            ) : filteredBookings.length === 0 ? (
               <tr>
                 <td colSpan={7} className="cp-table__empty">
                   No bookings match this filter yet.
                 </td>
               </tr>
             ) : (
-              bookings.map((b) => (
+              filteredBookings.map((b) => (
                 <tr key={b.id}>
                   <td className="cp-mono">
                     <strong>{b.token_number ? `#${b.token_number}` : 'Hold'}</strong>
@@ -142,6 +277,7 @@ export default function PharmacyBookings() {
                     <div className="cp-cell-sub">
                       {b.patient_phone}
                       {b.patient_age ? ` · ${b.patient_age}y` : ''}
+                      {b.patient_gender ? ` · ${b.patient_gender}` : ''}
                     </div>
                     {b.patient_notes && (
                       <div className="cp-cell-sub" style={{ color: 'var(--primary)' }}>
@@ -156,7 +292,7 @@ export default function PharmacyBookings() {
                   <td className="cp-mono">
                     <strong>{b.appointment_date}</strong>
                     <div className="cp-cell-sub">
-                      {b.slot_start_time} – {b.slot_end_time}
+                      {formatTime12h(b.slot_start_time)} – {formatTime12h(b.slot_end_time)}
                     </div>
                   </td>
                   <td className="cp-mono">
@@ -173,19 +309,33 @@ export default function PharmacyBookings() {
                   <td>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       {b.status === 'confirmed' && (
-                        <button
-                          type="button"
-                          className="cp-btn cp-btn--secondary cp-btn--sm"
-                          onClick={() => handleStatusChange(b.id, 'checked_in')}
-                        >
-                          <UserCheck size={14} aria-hidden="true" />
-                          <span>Check In</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--secondary cp-btn--sm"
+                            disabled={busyId === b.id}
+                            onClick={() => handleStatusChange(b.id, 'checked_in')}
+                          >
+                            <UserCheck size={14} aria-hidden="true" />
+                            <span>Check In</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-icon-btn cp-icon-btn--danger"
+                            disabled={busyId === b.id}
+                            onClick={() => handleStatusChange(b.id, 'no_show')}
+                            aria-label={`Mark ${b.patient_name} as no-show`}
+                            title="Mark No-Show"
+                          >
+                            <UserX size={14} aria-hidden="true" />
+                          </button>
+                        </>
                       )}
-                      {b.status === 'checked_in' && (
+                      {['checked_in', 'in_consultation'].includes(b.status) && (
                         <button
                           type="button"
                           className="cp-btn cp-btn--secondary cp-btn--sm"
+                          disabled={busyId === b.id}
                           onClick={() => handleStatusChange(b.id, 'completed')}
                         >
                           <CheckCircle2 size={14} aria-hidden="true" />
@@ -198,7 +348,7 @@ export default function PharmacyBookings() {
                           className="cp-btn cp-btn--store cp-btn--sm"
                         >
                           <FileText size={14} aria-hidden="true" />
-                          <span>{b.rx_number ? 'Edit Rx' : 'Create PDF Rx'}</span>
+                          <span>{b.rx_number ? 'Edit Rx' : 'PDF Rx'}</span>
                         </Link>
                       )}
                     </div>

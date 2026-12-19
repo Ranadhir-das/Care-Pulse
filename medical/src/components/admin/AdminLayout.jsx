@@ -1,39 +1,90 @@
-import React from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import AdminSidebar from './AdminSidebar';
-import NotificationBell from '../shared/NotificationBell';
+import React, { useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  Store,
+  Stethoscope,
+  Link2,
+  CalendarCheck,
+  Shield,
+  Users,
+  Plus,
+} from 'lucide-react';
+import { api } from '../../api/client';
+import PortalShell from '../shared/PortalShell';
 
 const ROUTE_TITLES = {
-  '/admin': 'Dashboard',
-  '/admin/stores': 'Pharmacies',
-  '/admin/doctors': 'Doctors',
-  '/admin/link-doctor': 'Link Schedules',
+  '/admin': 'Dashboard Overview',
+  '/admin/stores': 'Partner Pharmacies',
+  '/admin/doctors': 'Doctors Directory',
+  '/admin/link-doctor': 'Chamber Schedules',
   '/admin/bookings': 'Bookings & Inquiries',
   '/admin/users': 'Users & Roles',
   '/admin/patients': 'Patient Records',
 };
 
 export default function AdminLayout() {
-  const { pathname } = useLocation();
-  const sectionTitle = ROUTE_TITLES[pathname] || 'Super Admin';
+  const [badges, setBadges] = useState({ pendingStores: 0, openInquiries: 0 });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/api/super-admin/overview')
+      .then((res) => {
+        if (!active || !res?.counts) return;
+        setBadges({
+          pendingStores: Number(res.counts.pending_stores || 0),
+          openInquiries: Number(res.counts.open_inquiries || 0),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const sections = [
+    {
+      label: 'Overview',
+      items: [{ name: 'Dashboard', path: '/admin', icon: LayoutDashboard }],
+    },
+    {
+      label: 'Clinical Network',
+      items: [
+        {
+          name: 'Pharmacies',
+          path: '/admin/stores',
+          icon: Store,
+          badge: badges.pendingStores,
+        },
+        { name: 'Doctors', path: '/admin/doctors', icon: Stethoscope },
+        { name: 'Chamber Schedules', path: '/admin/link-doctor', icon: Link2 },
+      ],
+    },
+    {
+      label: 'Operations & Access',
+      items: [
+        {
+          name: 'Bookings & Inquiries',
+          path: '/admin/bookings',
+          icon: CalendarCheck,
+          badge: badges.openInquiries,
+        },
+        { name: 'Users & Roles', path: '/admin/users', icon: Shield },
+        { name: 'Patient Records', path: '/admin/patients', icon: Users },
+      ],
+    },
+  ];
 
   return (
-    <div className="cp-portal-shell cp-portal-shell--admin">
-      <a href="#main-content" className="cp-skip-link visually-hidden">
-        Skip to main content
-      </a>
-      <AdminSidebar />
-      <main id="main-content" className="cp-portal-main">
-        <div className="cp-portal-bar">
-          <div className="cp-portal-bar__crumb">
-            <span className="cp-role-pill cp-role-pill--admin">Super Admin</span>
-            <span className="cp-portal-bar__sep" aria-hidden="true">/</span>
-            <span className="cp-portal-bar__current">{sectionTitle}</span>
-          </div>
-          <NotificationBell />
-        </div>
-        <Outlet />
-      </main>
-    </div>
+    <PortalShell
+      portalTone="admin"
+      roleLabel="Super Admin"
+      brandSubtitle="Platform Control"
+      homePath="/admin"
+      routeTitles={ROUTE_TITLES}
+      sections={sections}
+      topBarAction={{ label: 'Add Pharmacy', path: '/admin/stores', icon: Plus }}
+      logoutMessage="Signed out of Super Admin Portal."
+    />
   );
 }

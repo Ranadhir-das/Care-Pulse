@@ -223,13 +223,14 @@ const inquiryStatusSchema = z.object({
   status: z.enum(['open', 'reviewed', 'resolved']),
 });
 
-// Legacy Admin routes compatibility
+// Admin doctor & chamber schedule schemas
 const doctorBodySchema = z.object({
   name: z.string().trim().min(2, 'Doctor name must be at least 2 characters').max(255),
   specialization: z.string().trim().min(2, 'Specialization must be at least 2 characters').max(255),
-  disease_expertise: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
-  qualification: z.string().trim().max(255).optional(),
-  registration_no: z.string().trim().max(100).optional(),
+  disease_expertise: z.array(z.string().trim().min(1).max(100)).min(1).max(25),
+  qualification: z.string().trim().max(255).optional().or(z.literal('')),
+  registration_no: z.string().trim().max(100).optional().or(z.literal('')),
+  experience_years: z.coerce.number().int().min(0).max(70).optional(),
 });
 
 const storeBodySchema = z.object({
@@ -243,16 +244,27 @@ const storeBodySchema = z.object({
   longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
 });
 
-const linkDoctorBodySchema = z.object({
-  doctor_id: z.coerce.number().int().positive(),
-  store_id: z.coerce.number().int().positive(),
-  consultation_fee: z.coerce.number().finite().min(0).max(100000),
-  booking_fee: z.coerce.number().finite().min(0).max(100000).optional(),
-  available_days: z.string().trim().min(2).max(100).optional(),
-  weekdays: z.array(z.coerce.number().int().min(0).max(6)).optional(),
-  start_time: z.string().regex(timeRegex).optional(),
-  end_time: z.string().regex(timeRegex).optional(),
-});
+const linkDoctorBodySchema = z
+  .object({
+    doctor_id: z.coerce.number().int().positive(),
+    store_id: z.coerce.number().int().positive(),
+    consultation_fee: z.coerce.number().finite().min(0).max(100000),
+    booking_fee: z.coerce.number().finite().min(0).max(100000).optional(),
+    available_days: z.string().trim().min(2).max(100).optional(),
+    weekdays: z.array(z.coerce.number().int().min(0).max(6)).max(7).optional(),
+    start_time: z.string().regex(timeRegex, 'Start time must be HH:MM').optional(),
+    end_time: z.string().regex(timeRegex, 'End time must be HH:MM').optional(),
+    slot_duration_mins: z.coerce.number().int().min(5).max(120).optional(),
+    max_patients: z.coerce.number().int().min(1).max(200).optional(),
+  })
+  .refine((d) => d.booking_fee === undefined || d.booking_fee <= d.consultation_fee, {
+    message: 'Booking fee cannot exceed consultation fee',
+    path: ['booking_fee'],
+  })
+  .refine((d) => !d.start_time || !d.end_time || d.end_time > d.start_time, {
+    message: 'End time must be after start time',
+    path: ['end_time'],
+  });
 
 module.exports = {
   idParamSchema,

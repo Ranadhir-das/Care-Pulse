@@ -172,25 +172,31 @@ const getPatients = async (req, res, next) => {
   try {
     const search = req.validated?.query?.search?.trim();
 
+    const baseSelect = `
+      SELECT u.id, u.name, u.email, u.phone, u.gender, u.dob, u.blood_group,
+             u.address, u.is_active, u.created_at,
+             (SELECT COUNT(*)::int FROM appointments a
+              WHERE a.user_id = u.id AND a.status <> 'expired') AS booking_count,
+             (SELECT COUNT(*)::int FROM prescriptions p
+              WHERE p.patient_id = u.id) AS rx_count,
+             (SELECT MAX(a.appointment_date)::text FROM appointments a
+              WHERE a.user_id = u.id AND a.status <> 'expired') AS last_visit_date
+      FROM users u
+      WHERE u.role = 'user'
+    `;
+
     if (search) {
       const pattern = `%${search}%`;
       const result = await pool.query(
-        `SELECT id, name, email, phone, gender, dob, blood_group, is_active, created_at
-         FROM users
-         WHERE role = 'user'
-           AND (name ILIKE $1 OR email ILIKE $1 OR COALESCE(phone, '') ILIKE $1)
-         ORDER BY id DESC`,
+        `${baseSelect}
+           AND (u.name ILIKE $1 OR u.email ILIKE $1 OR COALESCE(u.phone, '') ILIKE $1 OR COALESCE(u.blood_group, '') ILIKE $1)
+         ORDER BY u.id DESC`,
         [pattern]
       );
       return res.status(200).json(result.rows);
     }
 
-    const result = await pool.query(
-      `SELECT id, name, email, phone, gender, dob, blood_group, is_active, created_at
-       FROM users
-       WHERE role = 'user'
-       ORDER BY id DESC`
-    );
+    const result = await pool.query(`${baseSelect} ORDER BY u.id DESC`);
     return res.status(200).json(result.rows);
   } catch (err) {
     return next(err);

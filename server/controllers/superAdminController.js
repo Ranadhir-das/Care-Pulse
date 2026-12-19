@@ -186,12 +186,17 @@ const listAllPharmacies = async (req, res, next) => {
     const result = await pool.query(
       `SELECT s.*, u.name AS owner_name, u.email AS owner_email,
               (SELECT COUNT(*)::int FROM store_doctors sd WHERE sd.store_id = s.id AND sd.is_active = true) AS doctor_count,
-              (SELECT COUNT(*)::int FROM appointments a WHERE a.pharmacy_id = s.id AND a.status <> 'expired') AS booking_count
+              (SELECT COUNT(*)::int FROM appointments a WHERE a.pharmacy_id = s.id AND a.status <> 'expired') AS booking_count,
+              (SELECT COUNT(*)::int FROM prescriptions p WHERE p.pharmacy_id = s.id) AS rx_count,
+              (SELECT COALESCE(SUM(a.booking_fee_paid), 0)::numeric(10,2)
+               FROM appointments a WHERE a.pharmacy_id = s.id AND a.payment_status = 'paid') AS revenue
        FROM medical_stores s
        LEFT JOIN users u ON u.id = s.owner_id
        ORDER BY s.created_at DESC, s.id DESC`
     );
-    return res.status(200).json(result.rows);
+    return res.status(200).json(
+      result.rows.map((r) => ({ ...r, revenue: Number(r.revenue || 0) }))
+    );
   } catch (err) {
     return next(err);
   }

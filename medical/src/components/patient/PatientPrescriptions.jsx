@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { FileDown, Eye, FileText, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
+import { FileDown, Eye, FileText, Calendar, Search, Activity, FlaskConical } from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -13,7 +13,9 @@ export default function PatientPrescriptions() {
   const toast = useToast();
 
   const [prescriptions, setPrescriptions] = useState([]);
+  const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const searchId = useId();
 
   const loadPrescriptions = useCallback(async () => {
     setIsLoading(true);
@@ -31,6 +33,24 @@ export default function PatientPrescriptions() {
     loadPrescriptions();
   }, [loadPrescriptions]);
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return prescriptions;
+    return prescriptions.filter((rx) => {
+      const doc = rx.doctor_snapshot || {};
+      const pharmacy = rx.pharmacy_snapshot || {};
+      const meds = Array.isArray(rx.medications) ? rx.medications : [];
+      return (
+        (rx.rx_number || '').toLowerCase().includes(q) ||
+        (rx.diagnosis || '').toLowerCase().includes(q) ||
+        (doc.name || '').toLowerCase().includes(q) ||
+        (doc.specialization || '').toLowerCase().includes(q) ||
+        (pharmacy.store_name || '').toLowerCase().includes(q) ||
+        meds.some((m) => (m.name || '').toLowerCase().includes(q))
+      );
+    });
+  }, [prescriptions, search]);
+
   return (
     <div className="cp-portal-page">
       <header className="cp-page-header">
@@ -39,33 +59,63 @@ export default function PatientPrescriptions() {
             My <span>Prescriptions (PDF)</span>
           </h1>
           <p className="cp-page-subtitle">
-            View and download pharmacy-branded PDF prescriptions issued after your consultations.
+            Search, preview, and download pharmacy-branded digital prescriptions from your visits.
           </p>
         </div>
       </header>
+
+      {prescriptions.length > 0 && (
+        <div className="cp-toolbar-card">
+          <div className="cp-search-inline cp-toolbar-search">
+            <label htmlFor={searchId} className="visually-hidden">
+              Search prescriptions by doctor, diagnosis, medicine, or pharmacy
+            </label>
+            <Search size={16} className="cp-search-inline__icon" aria-hidden="true" />
+            <input
+              id={searchId}
+              type="search"
+              placeholder="Search by doctor, diagnosis, medicine name, or pharmacy…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <span className="cp-mono cp-muted" style={{ fontSize: '13px' }}>
+            {filtered.length} of {prescriptions.length} prescriptions
+          </span>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="cp-empty-state" aria-busy="true">
           <div className="cp-spinner" aria-hidden="true" />
           <p>Loading prescriptions…</p>
         </div>
-      ) : prescriptions.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="cp-empty-state">
           <FileText size={34} aria-hidden="true" />
-          <h2>No prescriptions yet</h2>
+          <h2>{search ? 'No matching prescriptions' : 'No prescriptions yet'}</h2>
           <p>
-            Once a pharmacy issues a digital prescription after your booked visit, it will appear
-            here automatically with one-click PDF download.
+            {search
+              ? 'Try searching with a different doctor name, medicine, or diagnosis.'
+              : 'Once a pharmacy issues a digital prescription after your booked visit, it will appear here automatically with one-click PDF download.'}
           </p>
         </div>
       ) : (
         <div style={{ display: 'grid', gap: '18px' }}>
-          {prescriptions.map((rx) => {
+          {filtered.map((rx) => {
             const pharmacy = rx.pharmacy_snapshot || {};
             const doctor = rx.doctor_snapshot || {};
             const patient = rx.patient_snapshot || {};
+            const vitals = rx.vitals || {};
             const meds = Array.isArray(rx.medications) ? rx.medications : [];
             const accent = pharmacy.rx_accent_color || '#2563eb';
+            const vitalItems = [
+              vitals.bp && `BP: ${vitals.bp}`,
+              vitals.pulse && `Pulse: ${vitals.pulse}`,
+              vitals.temp && `Temp: ${vitals.temp}`,
+              vitals.weight && `Wt: ${vitals.weight}`,
+              vitals.spo2 && `SpO2: ${vitals.spo2}`,
+            ].filter(Boolean);
 
             return (
               <article
@@ -75,9 +125,14 @@ export default function PatientPrescriptions() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
                   <div>
-                    <span className="cp-badge cp-badge--info cp-mono" style={{ marginBottom: '6px' }}>
-                      {rx.rx_number}
-                    </span>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '6px' }}>
+                      <span className="cp-badge cp-badge--info cp-mono">{rx.rx_number}</span>
+                      {rx.follow_up_date && (
+                        <span className="cp-badge cp-badge--warning cp-mono">
+                          <Calendar size={12} aria-hidden="true" /> Follow-up: {rx.follow_up_date}
+                        </span>
+                      )}
+                    </div>
                     <h2 style={{ fontSize: '19px', margin: '0 0 2px', color: accent }}>
                       {pharmacy.store_name || 'Partner Pharmacy'}
                     </h2>
@@ -106,6 +161,19 @@ export default function PatientPrescriptions() {
                     </button>
                   </div>
                 </div>
+
+                {vitalItems.length > 0 && (
+                  <div className="cp-tag-list" style={{ marginBottom: '12px' }}>
+                    <span className="cp-badge cp-badge--success">
+                      <Activity size={12} aria-hidden="true" /> Vitals
+                    </span>
+                    {vitalItems.map((v) => (
+                      <span key={v} className="cp-tag cp-mono">
+                        {v}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div style={{ marginBottom: '12px', fontSize: '14px' }}>
                   <strong>Diagnosis:</strong> {rx.diagnosis}
@@ -141,12 +209,17 @@ export default function PatientPrescriptions() {
                   </div>
                 )}
 
-                {(rx.advice || rx.follow_up_date) && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
-                    {rx.advice && <span><strong>Advice:</strong> {rx.advice}</span>}
-                    {rx.follow_up_date && (
-                      <span className="cp-mono" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                        <Calendar size={13} aria-hidden="true" /> Follow-up: {rx.follow_up_date}
+                {(rx.lab_tests || rx.advice) && (
+                  <div style={{ display: 'grid', gap: '6px', fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
+                    {rx.lab_tests && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <FlaskConical size={14} aria-hidden="true" />
+                        <strong>Lab Tests:</strong> {rx.lab_tests}
+                      </span>
+                    )}
+                    {rx.advice && (
+                      <span>
+                        <strong>Advice:</strong> {rx.advice}
                       </span>
                     )}
                   </div>

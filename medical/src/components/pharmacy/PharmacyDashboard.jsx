@@ -274,7 +274,7 @@ export default function PharmacyDashboard() {
                       </button>
                     )}
                     <Link
-                      to={`/pharmacy/prescriptions?bookingId=${b.id}`}
+                      to={`/pharmacy/prescriptions?appointmentId=${b.id}`}
                       className="cp-btn cp-btn--store cp-btn--sm"
                     >
                       <FileText size={14} aria-hidden="true" />
