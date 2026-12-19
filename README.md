@@ -3,7 +3,8 @@
 CarePulse v3 is a fast, code-split healthcare platform connecting **Patients**, **Clinics / Pharmacies** (hosting multiple doctors—including simultaneous doctors in separate chambers), and **Admins**.
 
 ## Clean Tech Stack (Built for Zero Lag)
-- **Frontend (`medical/`):** React 19, Vite 8 with Route-Level Code Splitting (`React.lazy` + `Suspense`), Lazy-Loaded `jsPDF` & `Leaflet` (~69% smaller initial bundle), Light/Dark Theme System, Lucide Icons, Vitest + Testing Library
+- **Web App (`medical/`):** React 19, Vite 8 with Route-Level Code Splitting (`React.lazy` + `Suspense`), Lazy-Loaded `jsPDF` & `Leaflet` (~69% smaller initial bundle), Light/Dark Theme System, Lucide Icons, Vitest + Testing Library
+- **Mobile App (`mobile/`):** React Native + Expo SDK 58 + Expo Router (TypeScript), CarePulse Light-Blue & White Gradient + Dark Theme, GPS Distance (`expo-location`), Secure JWT Storage (`expo-secure-store`), Native PDF Prescription Print & Share (`expo-print` + `expo-sharing`), Auto-LAN Wi-Fi API Discovery for Expo Go, plus **Clinic Quick Mode**
 - **Backend (`server/`):** Node.js, Express 5, `compression` (gzip), PostgreSQL (`pg`) with targeted B-tree + GIN indexes, Zod v4 validation, Helmet, CORS, Rate Limiting, JWT & Bcrypt, Vitest + Supertest
 - **Database:** Clean 9-table schema in [`server/schema.sql`](server/schema.sql) with one-command seed script [`server/seed.js`](server/seed.js)
 
@@ -23,13 +24,17 @@ node server/seed.js
 # 2. Run API server (http://localhost:5000)
 npm --prefix server run dev
 
-# 3. Run Vite frontend (http://localhost:5173)
+# 3. Run Vite web frontend (http://localhost:5173)
 npm --prefix medical run dev
 
-# 4. Run Tests & Production Build
+# 4. Run React Native Mobile App via Expo Go (same Wi-Fi)
+cd mobile && npx expo start --lan
+
+# 5. Run Tests, Typecheck & Production Build
 npm --prefix server test
 npm --prefix medical test
 npm --prefix medical run build
+cd mobile && npx tsc --noEmit
 ```
 
 Built by Ranadhir.

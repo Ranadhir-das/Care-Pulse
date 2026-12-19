@@ -1,10 +1,31 @@
+const os = require('os');
 const env = require('./config/env');
 const app = require('./app');
 const pool = require('./db');
 
+const getLanAddresses = () => {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        ips.push(net.address);
+      }
+    }
+  }
+  return ips;
+};
+
 if (require.main === module) {
-  const server = app.listen(env.PORT, () => {
+  const HOST = process.env.HOST || '0.0.0.0';
+  const server = app.listen(env.PORT, HOST, () => {
     console.log(`CarePulse API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+    const lanIps = getLanAddresses();
+    if (lanIps.length > 0) {
+      lanIps.forEach((ip) => {
+        console.log(`  ↳ LAN (Expo Go / Mobile): http://${ip}:${env.PORT}/api`);
+      });
+    }
   });
 
   const shutdown = (signal) => {
