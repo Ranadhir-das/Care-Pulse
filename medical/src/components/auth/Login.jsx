@@ -32,18 +32,15 @@ export default function Login() {
       toast.success(`Signed in as ${user.name}`);
 
       const redirectFrom = location.state?.from;
-      if (user.role === 'super_admin') {
+      if (user.role === 'admin') {
         navigate(redirectFrom?.startsWith('/admin') ? redirectFrom : '/admin', { replace: true });
-      } else if (user.role === 'pharmacy') {
-        navigate(redirectFrom?.startsWith('/pharmacy') ? redirectFrom : '/pharmacy', {
-          replace: true,
-        });
+      } else if (user.role === 'clinic') {
+        navigate(redirectFrom?.startsWith('/clinic') ? redirectFrom : '/clinic', { replace: true });
       } else {
         navigate(
           redirectFrom &&
             !redirectFrom.startsWith('/admin') &&
-            !redirectFrom.startsWith('/pharmacy') &&
-            !redirectFrom.startsWith('/store')
+            !redirectFrom.startsWith('/clinic')
             ? redirectFrom
             : '/dashboard',
           { replace: true }

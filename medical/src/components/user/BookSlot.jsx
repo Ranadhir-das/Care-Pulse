@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Calendar,
   Clock,
   MapPin,
-  Phone,
-  ShieldCheck,
-  CreditCard,
-  CheckCircle2,
   Navigation,
+  Phone,
   Ticket,
+  Star,
+  CheckCircle2,
+  ArrowLeft,
+  CreditCard,
+  Building2,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -19,308 +20,246 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import CountdownTimer from '../shared/CountdownTimer';
 import LocationMapPicker from '../shared/LocationMapPicker';
 
-const formatDayChip = (iso) => {
-  const d = new Date(`${iso}T00:00:00`);
-  return {
-    weekday: d.toLocaleDateString('en-IN', { weekday: 'short' }),
-    day: d.toLocaleDateString('en-IN', { day: 'numeric' }),
-    month: d.toLocaleDateString('en-IN', { month: 'short' }),
-  };
-};
-
 export default function BookSlot() {
-  useDocumentTitle('Book Appointment Slot');
-  const { scheduleId } = useParams();
-  const navigate = useNavigate();
+  const { doctorId } = useParams();
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
 
-  const [chamber, setChamber] = useState(null);
+  const [doctor, setDoctor] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [slotInfo, setSlotInfo] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [loadingDoc, setLoadingDoc] = useState(true);
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
-  const [patientForm, setPatientForm] = useState({
-    patient_name: user?.name || '',
-    patient_phone: user?.phone || '',
-    patient_age: '',
-    patient_gender: user?.gender || 'male',
-    patient_notes: '',
-  });
-
-  const [holdData, setHoldData] = useState(null); // { appointment, paymentOrder }
+  const [patientName, setPatientName] = useState(user?.name || '');
+  const [patientPhone, setPatientPhone] = useState(user?.phone || '');
+  const [patientAge, setPatientAge] = useState('');
+  const [patientGender, setPatientGender] = useState(user?.gender || 'male');
+  const [symptomsNote, setSymptomsNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [submitting, setSubmitting] = useState(false);
   const [confirmedAppt, setConfirmedAppt] = useState(null);
 
-  const [loadingChamber, setLoadingChamber] = useState(true);
-  const [loadingSlots, setLoadingSlots] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const nameId = useId();
+  const phoneId = useId();
+  const ageId = useId();
+  const genderId = useId();
+  const notesId = useId();
 
-  const pNameId = useId();
-  const pPhoneId = useId();
-  const pAgeId = useId();
-  const pGenderId = useId();
-  const pNotesId = useId();
+  useDocumentTitle(doctor ? `Book Dr. ${doctor.name}` : 'Book Appointment Slot');
 
   useEffect(() => {
     if (user) {
-      setPatientForm((prev) => ({
-        ...prev,
-        patient_name: prev.patient_name || user.name || '',
-        patient_phone: prev.patient_phone || user.phone || '',
-        patient_gender: prev.patient_gender || user.gender || 'male',
-      }));
+      setPatientName((prev) => prev || user.name || '');
+      setPatientPhone((prev) => prev || user.phone || '');
+      if (user.gender) setPatientGender(user.gender);
     }
   }, [user]);
 
   useEffect(() => {
-    let active = true;
-    setLoadingChamber(true);
-    setError('');
+    setLoadingDoc(true);
     api
-      .get(`/api/public/chambers/${scheduleId}`, { auth: false })
-      .then((data) => {
-        if (!active) return;
-        setChamber(data);
-        if (data?.upcoming_dates?.length > 0) {
-          setSelectedDate(data.upcoming_dates[0].date);
+      .get(`/api/discover/doctors/${doctorId}`, { auth: false })
+      .then((res) => {
+        setDoctor(res);
+        if (res?.upcoming_dates?.length > 0) {
+          setSelectedDate(res.upcoming_dates[0].date);
         }
       })
-      .catch((err) => {
-        if (active) setError(err.message || 'Unable to load doctor schedule.');
-      })
-      .finally(() => {
-        if (active) setLoadingChamber(false);
-      });
+      .catch((err) => toast.error(err.message || 'Doctor schedule not found.'))
+      .finally(() => setLoadingDoc(false));
+  }, [doctorId, toast]);
 
-    return () => {
-      active = false;
-    };
-  }, [scheduleId]);
-
-  const fetchSlots = useCallback(
-    async (dateStr) => {
-      if (!dateStr) return;
-      setLoadingSlots(true);
-      setSelectedSlot(null);
-      try {
-        const data = await api.get(
-          `/api/public/chambers/${scheduleId}/slots?date=${encodeURIComponent(dateStr)}`,
-          { auth: false }
-        );
-        setSlotInfo(data);
-      } catch (err) {
-        toast.error(err.message || 'Failed to load available time slots.');
-        setSlotInfo(null);
-      } finally {
-        setLoadingSlots(false);
-      }
-    },
-    [scheduleId, toast]
-  );
+  const loadSlots = useCallback(async () => {
+    if (!selectedDate) return;
+    setLoadingSlots(true);
+    setSelectedSlot(null);
+    try {
+      const res = await api.get(
+        `/api/discover/doctors/${doctorId}/slots?date=${encodeURIComponent(selectedDate)}`,
+        { auth: false }
+      );
+      setSlotInfo(res);
+    } catch (err) {
+      toast.error(err.message || 'Unable to load available time slots.');
+    } finally {
+      setLoadingSlots(false);
+    }
+  }, [doctorId, selectedDate, toast]);
 
   useEffect(() => {
-    if (selectedDate) fetchSlots(selectedDate);
-  }, [selectedDate, fetchSlots]);
+    loadSlots();
+  }, [loadSlots]);
 
-  const handleHoldSlot = async (e) => {
+  const handleConfirmBooking = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      toast.info('Please sign in as a patient to book a slot.');
-      navigate('/login', { state: { from: `/book/${scheduleId}` } });
+      toast.info('Please sign in to confirm your slot booking.');
+      navigate('/login', { state: { from: `/book/${doctorId}` } });
       return;
     }
-    if (!selectedDate || !selectedSlot) {
-      toast.error('Please pick a visiting date and an available time slot.');
+    if (!selectedSlot) {
+      toast.error('Select an available time slot first.');
       return;
     }
 
     setSubmitting(true);
-    setError('');
     try {
-      const data = await api.post('/api/bookings/hold', {
-        schedule_id: Number(scheduleId),
+      const res = await api.post('/api/appointments/book', {
+        doctor_id: Number(doctorId),
         appointment_date: selectedDate,
         slot_start_time: selectedSlot.start_time,
-        patient_name: patientForm.patient_name.trim(),
-        patient_phone: patientForm.patient_phone.trim(),
-        patient_age: patientForm.patient_age ? Number(patientForm.patient_age) : null,
-        patient_gender: patientForm.patient_gender || '',
-        patient_notes: patientForm.patient_notes.trim(),
-      });
-      setHoldData(data);
-      toast.info('Slot reserved for 10 minutes. Complete payment to confirm.');
-    } catch (err) {
-      setError(err.message || 'Could not reserve slot.');
-      if (err.status === 409) fetchSlots(selectedDate);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handlePayAndConfirm = async () => {
-    if (!holdData?.appointment?.id) return;
-    setSubmitting(true);
-    setError('');
-    try {
-      const res = await api.post(`/api/bookings/${holdData.appointment.id}/pay`, {
+        patient_name: patientName.trim(),
+        patient_phone: patientPhone.trim(),
+        patient_age: patientAge ? Number(patientAge) : null,
+        patient_gender: patientGender,
+        symptoms_note: symptomsNote.trim(),
         payment_method: paymentMethod,
-        razorpay_order_id: holdData.paymentOrder?.orderId,
       });
       setConfirmedAppt(res.appointment);
-      toast.success(res.message || 'Payment confirmed and slot booked!');
+      toast.success(res.message || 'Appointment confirmed!');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(err.message || 'Payment verification failed.');
+      toast.error(err.message || 'Booking failed. Please try another slot.');
+      loadSlots();
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loadingChamber) {
+  if (loadingDoc) {
     return (
-      <main id="main-content" className="cp-state-page">
+      <main id="main-content" className="cp-state-page" aria-busy="true">
         <div className="cp-state-card">
           <div className="cp-spinner" aria-hidden="true" />
-          <p>Loading chamber schedule…</p>
+          <p>Loading doctor schedule…</p>
         </div>
       </main>
     );
   }
 
-  if (!chamber) {
+  if (!doctor) {
     return (
       <main id="main-content" className="cp-state-page">
         <div className="cp-state-card">
-          <h1>Schedule unavailable</h1>
-          <p>{error || 'This specialist chamber could not be found.'}</p>
-          <Link to="/specialists" className="cp-btn cp-btn--primary">
-            Back to Specialists
+          <h1>Doctor schedule unavailable</h1>
+          <Link to="/doctors" className="cp-btn cp-btn--primary">
+            Back to Doctor Directory
           </Link>
         </div>
       </main>
     );
   }
 
-  // Confirmed Pass View (Post-Payment: Token #, Countdown, Live Google Maps Directions!)
+  // Confirmed Live Appointment Pass Screen
   if (confirmedAppt) {
-    const startISO = `${confirmedAppt.appointment_date}T${confirmedAppt.slot_start_time}:00`;
-    const endISO = `${confirmedAppt.appointment_date}T${confirmedAppt.slot_end_time}:00`;
-
     return (
       <main id="main-content" className="cp-section cp-section--tight">
         <div className="cp-container" style={{ maxWidth: '860px' }}>
           <div className="cp-pass-card">
             <div className="cp-pass-card__banner">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={24} aria-hidden="true" />
-                <div>
-                  <h1 style={{ fontSize: '22px', margin: 0 }}>Appointment Confirmed</h1>
-                  <p style={{ margin: '2px 0 0', fontSize: '13px', opacity: 0.9 }}>
-                    Booking details have been sent to {confirmedAppt.pharmacy_name}
-                  </p>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                  <CheckCircle2 size={20} aria-hidden="true" />
+                  <span style={{ fontWeight: 700, fontSize: '14px' }}>Appointment Confirmed</span>
                 </div>
+                <h1 style={{ fontSize: '24px', margin: 0, color: '#fff' }}>
+                  Dr. {confirmedAppt.doctor_name}
+                </h1>
+                <p style={{ opacity: 0.9, fontSize: '13.5px' }}>
+                  {confirmedAppt.specialization} · {confirmedAppt.clinic_name} ({confirmedAppt.room_label})
+                </p>
               </div>
-              <div className="cp-token-pill">
-                <Ticket size={16} aria-hidden="true" />
-                <span>Token #{confirmedAppt.token_number}</span>
+
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                <span className="cp-token-pill">
+                  <Ticket size={14} aria-hidden="true" /> Token #{confirmedAppt.token_number}
+                </span>
+                <span className="cp-mono" style={{ fontSize: '12px', color: '#dbeafe' }}>
+                  {confirmedAppt.booking_code}
+                </span>
               </div>
             </div>
 
             <div className="cp-pass-card__body">
               <div className="cp-pass-top-row">
-                <div>
-                  <p className="cp-mono" style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '4px' }}>
-                    Booking Ref: {confirmedAppt.booking_code}
-                  </p>
-                  <h2 style={{ fontSize: '22px', marginBottom: '2px' }}>Dr. {confirmedAppt.doctor_name}</h2>
-                  <p style={{ color: 'var(--primary)', fontWeight: 600, margin: 0 }}>
-                    {confirmedAppt.specialization}
-                  </p>
-                </div>
-                <CountdownTimer targetISO={startISO} endISO={endISO} status={confirmedAppt.status} />
+                <CountdownTimer
+                  targetISO={`${confirmedAppt.appointment_date}T${confirmedAppt.slot_start_time}:00`}
+                  endISO={`${confirmedAppt.appointment_date}T${confirmedAppt.slot_end_time}:00`}
+                  status={confirmedAppt.status}
+                />
+                <span className="cp-badge cp-badge--success">
+                  Clinic &amp; Admin Notified Automatically
+                </span>
               </div>
 
               <div className="cp-pass-grid">
                 <div className="cp-pass-info-box">
-                  <h3>Visit Slot</h3>
-                  <p>
-                    <Calendar size={15} aria-hidden="true" />{' '}
-                    <strong>{confirmedAppt.appointment_date}</strong>
-                  </p>
-                  <p className="cp-mono">
-                    <Clock size={15} aria-hidden="true" /> {confirmedAppt.slot_start_time} –{' '}
-                    {confirmedAppt.slot_end_time}
-                  </p>
-                  <p>
-                    Patient: <strong>{confirmedAppt.patient_name}</strong>
-                  </p>
+                  <span>Date &amp; Slot</span>
+                  <strong>{confirmedAppt.appointment_date}</strong>
+                  <strong className="cp-mono">{confirmedAppt.slot_label}</strong>
                 </div>
-
                 <div className="cp-pass-info-box">
-                  <h3>Payment Breakdown</h3>
-                  <p>
-                    Total Consultation Fee:{' '}
-                    <strong className="cp-mono">₹{confirmedAppt.consultation_fee_snapshot}</strong>
-                  </p>
-                  <p style={{ color: 'var(--store)' }}>
-                    Paid Online (Booking Fee):{' '}
-                    <strong className="cp-mono">₹{confirmedAppt.booking_fee_paid}</strong>
-                  </p>
-                  <p>
-                    Balance Due at Pharmacy:{' '}
-                    <strong className="cp-mono">₹{confirmedAppt.due_at_pharmacy}</strong>
-                  </p>
+                  <span>Patient</span>
+                  <strong>{confirmedAppt.patient_name}</strong>
+                  <span>{confirmedAppt.patient_phone}</span>
+                </div>
+                <div className="cp-pass-info-box">
+                  <span>Fee Breakdown</span>
+                  <strong className="cp-mono" style={{ color: 'var(--store)' }}>
+                    Paid Online: ₹{confirmedAppt.booking_fee_paid}
+                  </strong>
+                  <span className="cp-mono">Due at Clinic: ₹{confirmedAppt.due_at_clinic}</span>
                 </div>
               </div>
 
               <div className="cp-pass-location">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 4px', fontSize: '16px' }}>{confirmedAppt.pharmacy_name}</h3>
-                    <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink-secondary)' }}>
-                      <MapPin size={14} aria-hidden="true" /> {confirmedAppt.pharmacy_address}
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    {confirmedAppt.directions_url && (
-                      <a
-                        href={confirmedAppt.directions_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="cp-btn cp-btn--primary cp-btn--sm"
-                      >
-                        <Navigation size={15} aria-hidden="true" />
-                        <span>Get Directions</span>
-                      </a>
-                    )}
-                    {confirmedAppt.pharmacy_phone && (
-                      <a
-                        href={`tel:${confirmedAppt.pharmacy_phone.replace(/\s+/g, '')}`}
-                        className="cp-btn cp-btn--secondary cp-btn--sm"
-                      >
-                        <Phone size={15} aria-hidden="true" />
-                        <span>Call Store</span>
-                      </a>
-                    )}
-                  </div>
+                <div>
+                  <strong>{confirmedAppt.clinic_name}</strong> ({confirmedAppt.room_label})
+                  <div className="cp-cell-sub">{confirmedAppt.clinic_address}</div>
                 </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {confirmedAppt.directions_url && (
+                    <a
+                      href={confirmedAppt.directions_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="cp-btn cp-btn--primary cp-btn--sm"
+                    >
+                      <Navigation size={14} aria-hidden="true" />
+                      <span>Open Distance Route</span>
+                    </a>
+                  )}
+                  {confirmedAppt.clinic_phone && (
+                    <a
+                      href={`tel:${confirmedAppt.clinic_phone.replace(/\s+/g, '')}`}
+                      className="cp-btn cp-btn--secondary cp-btn--sm"
+                    >
+                      <Phone size={14} aria-hidden="true" />
+                      <span>Call Clinic</span>
+                    </a>
+                  )}
+                </div>
+              </div>
 
+              {confirmedAppt.latitude && confirmedAppt.longitude && (
                 <LocationMapPicker
                   latitude={confirmedAppt.latitude}
                   longitude={confirmedAppt.longitude}
                   editable={false}
                   height="220px"
-                  label={confirmedAppt.pharmacy_name}
+                  label={confirmedAppt.clinic_name}
                 />
-              </div>
+              )}
 
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '20px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <Link to="/dashboard" className="cp-btn cp-btn--primary">
-                  Open My Dashboard
+                  Open My Patient Dashboard
                 </Link>
-                <Link to="/specialists" className="cp-btn cp-btn--secondary">
-                  Browse More Specialists
+                <Link to="/doctors" className="cp-btn cp-btn--secondary">
+                  Book Another Doctor
                 </Link>
               </div>
             </div>
@@ -331,361 +270,286 @@ export default function BookSlot() {
   }
 
   return (
-    <main id="main-content">
-      <section className="cp-page-banner" style={{ paddingBlock: '32px 24px' }}>
-        <div className="cp-container">
-          <Link to="/specialists" className="cp-btn cp-btn--ghost cp-btn--sm" style={{ marginBottom: '12px', paddingInlineStart: 0 }}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Back to Specialists</span>
-          </Link>
-          <div className="cp-page-banner__grid">
-            <div>
-              <h1 style={{ fontSize: 'clamp(28px, 3.5vw, 38px)' }}>Dr. {chamber.doctor_name}</h1>
-              <p className="cp-lead">
-                {chamber.specialization} · {chamber.qualification} · {chamber.pharmacy_name}
-              </p>
-            </div>
-            <div className="cp-page-banner__meta">
-              <div className="cp-mini-stat">
-                <span className="cp-mini-stat__num">₹{chamber.consultation_fee}</span>
-                <span className="cp-mini-stat__label">Consultation fee</span>
-              </div>
-              <div className="cp-mini-stat">
-                <span className="cp-mini-stat__num" style={{ color: 'var(--store)' }}>
-                  ₹{chamber.booking_fee}
-                </span>
-                <span className="cp-mini-stat__label">Online booking fee</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main id="main-content" className="cp-section cp-section--tight">
+      <div className="cp-container">
+        <Link to="/doctors" className="cp-link-btn" style={{ marginBottom: '16px' }}>
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back to all doctors</span>
+        </Link>
 
-      <section className="cp-section cp-section--tight">
-        <div className="cp-container cp-booking-layout">
-          {/* Left: Slot Selection OR Payment Step */}
-          <div>
-            {error && (
-              <div role="alert" className="cp-alert cp-alert--error">
-                {error}
-              </div>
-            )}
-
-            {!holdData ? (
-              <form className="cp-card" onSubmit={handleHoldSlot} style={{ display: 'grid', gap: '24px' }}>
-                {/* Step 1: Date */}
+        <div className="cp-booking-layout">
+          {/* Left: Slot Selection + Patient Form */}
+          <div style={{ display: 'grid', gap: '20px' }}>
+            <section className="cp-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
-                  <h2 style={{ fontSize: '17px', marginBottom: '12px' }}>1. Choose visiting date</h2>
-                  {chamber.upcoming_dates?.length > 0 ? (
-                    <div className="cp-date-strip" role="group" aria-label="Available visiting dates">
-                      {chamber.upcoming_dates.slice(0, 12).map((d) => {
-                        const fmt = formatDayChip(d.date);
-                        const active = selectedDate === d.date;
-                        return (
-                          <button
-                            key={d.date}
-                            type="button"
-                            className={`cp-date-chip ${active ? 'cp-date-chip--active' : ''}`}
-                            aria-pressed={active}
-                            onClick={() => setSelectedDate(d.date)}
-                          >
-                            <span className="cp-date-chip__wk">{fmt.weekday}</span>
-                            <strong className="cp-date-chip__day">{fmt.day}</strong>
-                            <span className="cp-date-chip__mo">{fmt.month}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="cp-muted">No upcoming visiting dates configured by the pharmacy.</p>
-                  )}
+                  <div className="cp-row-title-line" style={{ marginBottom: '6px' }}>
+                    <span className="cp-rating-pill">
+                      <Star size={12} fill="currentColor" aria-hidden="true" />
+                      <span>{doctor.rating_avg > 0 ? doctor.rating_avg.toFixed(1) : 'New'}</span>
+                      {doctor.rating_count > 0 && <small>({doctor.rating_count} reviews)</small>}
+                    </span>
+                    <span className="cp-badge cp-badge--info">{doctor.specialization}</span>
+                    <span className="cp-room-tag">{doctor.room_label}</span>
+                  </div>
+                  <h1 style={{ fontSize: '24px', margin: '0 0 4px' }}>Dr. {doctor.name}</h1>
+                  <p className="cp-muted" style={{ margin: 0 }}>
+                    {doctor.qualification} · {doctor.experience_years} yrs experience
+                  </p>
                 </div>
+                <div style={{ textAlign: 'end' }}>
+                  <div className="cp-mono" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--primary)' }}>
+                    ₹{doctor.consultation_fee}
+                  </div>
+                  <span className="cp-cell-sub">Book online for ₹{doctor.booking_fee}</span>
+                </div>
+              </div>
+            </section>
 
-                {/* Step 2: Time Slots */}
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h2 style={{ fontSize: '17px', margin: 0 }}>2. Select time slot</h2>
-                    {slotInfo?.time_range && (
-                      <span className="cp-mono" style={{ fontSize: '12px', color: 'var(--primary)' }}>
-                        {slotInfo.time_range}
+            {/* Step 1: Date & Time Slot */}
+            <section className="cp-card">
+              <h2 style={{ fontSize: '16px', marginBottom: '12px' }}>
+                1. Choose Visit Date &amp; Time Slot
+              </h2>
+
+              <div className="cp-date-strip" role="group" aria-label="Select visiting date">
+                {(doctor.upcoming_dates || []).slice(0, 12).map((d) => {
+                  const dt = new Date(`${d.date}T00:00:00`);
+                  const active = selectedDate === d.date;
+                  return (
+                    <button
+                      key={d.date}
+                      type="button"
+                      className={`cp-date-chip ${active ? 'cp-date-chip--active' : ''}`}
+                      onClick={() => setSelectedDate(d.date)}
+                      aria-pressed={active}
+                    >
+                      <span className="cp-date-chip__wk">{d.weekday}</span>
+                      <span className="cp-date-chip__day">{dt.getDate()}</span>
+                      <span className="cp-date-chip__mo">
+                        {dt.toLocaleDateString('en-IN', { month: 'short' })}
                       </span>
-                    )}
-                  </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                  {loadingSlots ? (
-                    <p className="cp-muted">Checking open slots…</p>
-                  ) : slotInfo?.slots?.length > 0 ? (
-                    <div className="cp-slot-grid" role="group" aria-label="Available time slots">
-                      {slotInfo.slots.map((slot) => {
-                        const active = selectedSlot?.start_time === slot.start_time;
-                        return (
-                          <button
-                            key={slot.start_time}
-                            type="button"
-                            disabled={!slot.available}
-                            aria-pressed={active}
-                            className={`cp-slot-btn ${active ? 'cp-slot-btn--active' : ''}`}
-                            onClick={() => setSelectedSlot(slot)}
-                          >
-                            <span className="cp-mono">{slot.start_time}</span>
-                            <small>
-                              {slot.available
-                                ? `Token #${slot.token_preview}`
-                                : slot.reason === 'past'
-                                  ? 'Passed'
-                                  : 'Booked'}
-                            </small>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="cp-muted">No bookable slots available for the selected date.</p>
-                  )}
-                </div>
-
-                {/* Step 3: Patient Details */}
-                <div>
-                  <h2 style={{ fontSize: '17px', marginBottom: '12px' }}>3. Patient details</h2>
-                  <div className="cp-field-row" style={{ marginBottom: '12px' }}>
-                    <div className="cp-field">
-                      <label htmlFor={pNameId}>Patient full name *</label>
-                      <input
-                        id={pNameId}
-                        type="text"
-                        value={patientForm.patient_name}
-                        onChange={(e) =>
-                          setPatientForm((p) => ({ ...p, patient_name: e.target.value }))
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="cp-field">
-                      <label htmlFor={pPhoneId}>Phone number *</label>
-                      <input
-                        id={pPhoneId}
-                        type="tel"
-                        value={patientForm.patient_phone}
-                        onChange={(e) =>
-                          setPatientForm((p) => ({ ...p, patient_phone: e.target.value }))
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="cp-field-row" style={{ marginBottom: '12px' }}>
-                    <div className="cp-field">
-                      <label htmlFor={pAgeId}>Age (years)</label>
-                      <input
-                        id={pAgeId}
-                        type="number"
-                        min="0"
-                        max="120"
-                        placeholder="e.g. 34"
-                        value={patientForm.patient_age}
-                        onChange={(e) =>
-                          setPatientForm((p) => ({ ...p, patient_age: e.target.value }))
-                        }
-                      />
-                    </div>
-                    <div className="cp-field">
-                      <label htmlFor={pGenderId}>Gender</label>
-                      <select
-                        id={pGenderId}
-                        value={patientForm.patient_gender}
-                        onChange={(e) =>
-                          setPatientForm((p) => ({ ...p, patient_gender: e.target.value }))
-                        }
+              {loadingSlots ? (
+                <p className="cp-muted" style={{ marginTop: '12px' }}>Loading live slot availability…</p>
+              ) : slotInfo?.slots?.length > 0 ? (
+                <div className="cp-slot-grid">
+                  {slotInfo.slots.map((slot) => {
+                    const active = selectedSlot?.start_time === slot.start_time;
+                    return (
+                      <button
+                        key={slot.start_time}
+                        type="button"
+                        className={`cp-slot-btn ${active ? 'cp-slot-btn--active' : ''}`}
+                        disabled={!slot.available}
+                        onClick={() => setSelectedSlot(slot)}
+                        aria-pressed={active}
                       >
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </div>
-                  </div>
+                        <span>{slot.label.split(' – ')[0]}</span>
+                        <small>{slot.available ? `Token #${slot.token_preview}` : slot.reason}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="cp-muted" style={{ marginTop: '12px' }}>
+                  No available slots on this date. Pick another date above.
+                </p>
+              )}
+            </section>
 
+            {/* Step 2: Patient Details & Instant Payment */}
+            <section className="cp-card">
+              <h2 style={{ fontSize: '16px', marginBottom: '12px' }}>
+                2. Patient Details &amp; Booking Confirmation
+              </h2>
+              <form onSubmit={handleConfirmBooking} style={{ display: 'grid', gap: '14px' }}>
+                <div className="cp-field-row">
                   <div className="cp-field">
-                    <label htmlFor={pNotesId}>Disease / Symptoms (optional)</label>
-                    <textarea
-                      id={pNotesId}
-                      placeholder="Briefly mention symptoms or reason for consultation…"
-                      value={patientForm.patient_notes}
-                      onChange={(e) =>
-                        setPatientForm((p) => ({ ...p, patient_notes: e.target.value }))
-                      }
+                    <label htmlFor={nameId}>Patient Name *</label>
+                    <input
+                      id={nameId}
+                      value={patientName}
+                      onChange={(e) => setPatientName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="cp-field">
+                    <label htmlFor={phoneId}>WhatsApp / Phone Number *</label>
+                    <input
+                      id={phoneId}
+                      type="tel"
+                      placeholder="+91 9876543210"
+                      value={patientPhone}
+                      onChange={(e) => setPatientPhone(e.target.value)}
+                      required
                     />
                   </div>
                 </div>
 
-                {!isAuthenticated ? (
-                  <div className="cp-alert cp-alert--info" style={{ marginBottom: 0 }}>
-                    <span>Please sign in to lock your slot and complete booking payment.</span>
-                    <Link
-                      to="/login"
-                      state={{ from: `/book/${scheduleId}` }}
-                      className="cp-btn cp-btn--primary cp-btn--sm"
+                <div className="cp-field-row">
+                  <div className="cp-field">
+                    <label htmlFor={ageId}>Age (Years)</label>
+                    <input
+                      id={ageId}
+                      type="number"
+                      min="0"
+                      max="120"
+                      value={patientAge}
+                      onChange={(e) => setPatientAge(e.target.value)}
+                    />
+                  </div>
+                  <div className="cp-field">
+                    <label htmlFor={genderId}>Gender</label>
+                    <select
+                      id={genderId}
+                      value={patientGender}
+                      onChange={(e) => setPatientGender(e.target.value)}
                     >
-                      Sign in to continue
-                    </Link>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
                   </div>
-                ) : (
-                  <button
-                    type="submit"
-                    className="cp-btn cp-btn--primary"
-                    disabled={submitting || !selectedSlot}
-                  >
-                    {submitting
-                      ? 'Reserving slot…'
-                      : `Reserve Slot & Pay ₹${chamber.booking_fee}`}
-                  </button>
-                )}
-              </form>
-            ) : (
-              /* Payment Checkout Step */
-              <div className="cp-card" style={{ display: 'grid', gap: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                  <div>
-                    <h2 style={{ fontSize: '20px', margin: '0 0 4px' }}>Complete Booking Payment</h2>
-                    <p className="cp-muted" style={{ margin: 0 }}>
-                      Ref: <strong className="cp-mono">{holdData.appointment.booking_code}</strong> ·{' '}
-                      {holdData.appointment.appointment_date} ({holdData.appointment.slot_label})
-                    </p>
-                  </div>
-                  {holdData.appointment.hold_expires_at && (
-                    <CountdownTimer targetISO={holdData.appointment.hold_expires_at} compact />
-                  )}
                 </div>
 
-                <div className="cp-alert cp-alert--info" style={{ margin: 0 }}>
-                  <ShieldCheck size={18} aria-hidden="true" />
-                  <span>
-                    {holdData.paymentOrder?.gateway === 'razorpay'
-                      ? 'Razorpay live checkout enabled.'
-                      : 'Demo Test Checkout (localhost mode) — instant simulated INR verification. Add Razorpay keys in server/.env anytime for live payments.'}
-                  </span>
+                <div className="cp-field">
+                  <label htmlFor={notesId}>Symptoms / Reason for Visit</label>
+                  <textarea
+                    id={notesId}
+                    rows={2}
+                    placeholder="Briefly describe symptoms or medicines you are taking…"
+                    value={symptomsNote}
+                    onChange={(e) => setSymptomsNote(e.target.value)}
+                  />
                 </div>
 
                 <div>
-                  <p style={{ fontWeight: 600, marginBottom: '10px', fontSize: '14px' }}>
-                    Select payment method
-                  </p>
-                  <div className="cp-pay-methods">
+                  <span style={{ fontSize: '13.5px', fontWeight: 600 }}>Booking Fee Payment Mode</span>
+                  <div className="cp-pay-methods" role="group" aria-label="Select payment mode">
                     {[
-                      { id: 'upi', label: 'UPI (GPay / PhonePe / Paytm)' },
-                      { id: 'card', label: 'Debit / Credit Card' },
-                      { id: 'netbanking', label: 'Net Banking' },
+                      { id: 'upi', label: 'UPI (Demo)' },
+                      { id: 'card', label: 'Card (Demo)' },
+                      { id: 'netbanking', label: 'NetBanking' },
+                      { id: 'counter', label: 'Pay at Clinic' },
                     ].map((m) => (
                       <button
                         key={m.id}
                         type="button"
-                        className={`cp-pay-method-btn ${
-                          paymentMethod === m.id ? 'cp-pay-method-btn--active' : ''
-                        }`}
+                        className={`cp-pay-method-btn ${paymentMethod === m.id ? 'cp-pay-method-btn--active' : ''}`}
                         aria-pressed={paymentMethod === m.id}
                         onClick={() => setPaymentMethod(m.id)}
                       >
-                        <CreditCard size={16} aria-hidden="true" />
+                        <CreditCard size={14} aria-hidden="true" />
                         <span>{m.label}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="cp-fee-breakdown">
-                  <div>
-                    <span>Total consultation fee</span>
-                    <span className="cp-mono">₹{holdData.appointment.consultation_fee_snapshot}</span>
-                  </div>
-                  <div>
-                    <span>Payable at pharmacy counter</span>
-                    <span className="cp-mono">₹{holdData.appointment.due_at_pharmacy}</span>
-                  </div>
-                  <div className="cp-fee-breakdown__total">
-                    <strong>Booking fee due now</strong>
-                    <strong className="cp-mono">₹{holdData.appointment.booking_fee}</strong>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="cp-btn cp-btn--primary"
-                    onClick={handlePayAndConfirm}
-                    disabled={submitting}
-                  >
-                    {submitting
-                      ? 'Verifying payment…'
-                      : `Pay ₹${holdData.appointment.booking_fee} & Confirm Slot`}
-                  </button>
-                  <button
-                    type="button"
-                    className="cp-btn cp-btn--secondary"
-                    onClick={() => setHoldData(null)}
-                    disabled={submitting}
-                  >
-                    Change slot
-                  </button>
-                </div>
-              </div>
-            )}
+                <button
+                  type="submit"
+                  className="cp-btn cp-btn--primary cp-btn--full"
+                  disabled={submitting || !selectedSlot}
+                >
+                  {submitting
+                    ? 'Confirming slot…'
+                    : selectedSlot
+                      ? `Confirm Slot (${selectedSlot.label.split(' – ')[0]}) · Pay ₹${doctor.booking_fee}`
+                      : 'Select a Time Slot Above'}
+                </button>
+              </form>
+            </section>
           </div>
 
-          {/* Right Summary Card */}
-          <aside className="cp-card" style={{ display: 'grid', gap: '16px', alignSelf: 'start' }}>
-            <div>
-              <h2 style={{ fontSize: '17px', marginBottom: '4px' }}>Chamber Summary</h2>
-              <p className="cp-muted" style={{ margin: 0 }}>
-                {chamber.pharmacy_name}
-              </p>
-            </div>
-
-            <ul className="cp-doctor-card__meta" style={{ marginTop: 0 }}>
-              <li>
-                <MapPin size={16} aria-hidden="true" />
-                <span>{chamber.pharmacy_address}</span>
-              </li>
-              <li>
-                <Clock size={16} aria-hidden="true" />
-                <span className="cp-mono" style={{ fontSize: '12.5px' }}>
-                  {chamber.available_days}
-                </span>
-              </li>
-              {chamber.pharmacy_phone && (
-                <li>
-                  <Phone size={16} aria-hidden="true" />
-                  <span className="cp-mono" style={{ fontSize: '12.5px' }}>
-                    {chamber.pharmacy_phone}
-                  </span>
-                </li>
-              )}
-            </ul>
-
-            {chamber.disease_expertise?.length > 0 && (
-              <div>
-                <p style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '6px' }}>
-                  Treats
-                </p>
-                <div className="cp-tag-list">
-                  {chamber.disease_expertise.map((d) => (
-                    <span key={d} className="cp-tag">
-                      {d}
-                    </span>
-                  ))}
+          {/* Right: Clinic Location, Fee Summary & Verified Patient Reviews */}
+          <aside style={{ display: 'grid', gap: '18px' }}>
+            <section className="cp-card">
+              <h2 style={{ fontSize: '16px', marginBottom: '12px' }}>Fee Summary</h2>
+              <div className="cp-fee-breakdown">
+                <div>
+                  <span>Total Consultation Fee</span>
+                  <strong className="cp-mono">₹{doctor.consultation_fee}</strong>
+                </div>
+                <div>
+                  <span>Booking Fee Now</span>
+                  <strong className="cp-mono" style={{ color: 'var(--primary)' }}>
+                    ₹{doctor.booking_fee}
+                  </strong>
+                </div>
+                <div className="cp-fee-breakdown__total">
+                  <span>Balance Due at Clinic</span>
+                  <span className="cp-mono">₹{doctor.due_at_clinic}</span>
                 </div>
               </div>
-            )}
+            </section>
 
-            <LocationMapPicker
-              latitude={chamber.latitude}
-              longitude={chamber.longitude}
-              editable={false}
-              height="180px"
-              label={chamber.pharmacy_name}
-            />
+            <section className="cp-card">
+              <h2 style={{ fontSize: '16px', marginBottom: '10px' }}>Clinic Location &amp; Route</h2>
+              <p style={{ margin: '0 0 6px', fontWeight: 600 }}>
+                <Building2 size={14} aria-hidden="true" /> {doctor.clinic_name} ({doctor.room_label})
+              </p>
+              <p className="cp-muted" style={{ fontSize: '13.5px', marginBottom: '12px' }}>
+                <MapPin size={14} aria-hidden="true" /> {doctor.clinic_address}
+              </p>
+              {doctor.latitude && doctor.longitude && (
+                <LocationMapPicker
+                  latitude={doctor.latitude}
+                  longitude={doctor.longitude}
+                  editable={false}
+                  height="190px"
+                  label={doctor.clinic_name}
+                />
+              )}
+              {doctor.directions_url && (
+                <a
+                  href={doctor.directions_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="cp-btn cp-btn--secondary cp-btn--sm cp-btn--full"
+                  style={{ marginTop: '12px' }}
+                >
+                  <Navigation size={14} aria-hidden="true" />
+                  <span>Preview Route in Google Maps</span>
+                </a>
+              )}
+            </section>
+
+            <section className="cp-card">
+              <h2 style={{ fontSize: '16px', marginBottom: '12px' }}>
+                Patient Reviews ({doctor.rating_count})
+              </h2>
+              {doctor.reviews?.length > 0 ? (
+                <ul className="cp-clean-list">
+                  {doctor.reviews.map((rev) => (
+                    <li key={rev.id} className="cp-clean-list__row cp-clean-list__row--stackable">
+                      <div className="cp-clean-list__row-top">
+                        <strong>{rev.patient_name}</strong>
+                        <span className="cp-rating-pill">
+                          <Star size={11} fill="currentColor" aria-hidden="true" /> {rev.rating}.0
+                        </span>
+                      </div>
+                      {rev.comment && (
+                        <p className="cp-muted" style={{ margin: '4px 0 0', fontSize: '13px' }}>
+                          “{rev.comment}”
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="cp-muted" style={{ margin: 0, fontSize: '13.5px' }}>
+                  Verified patient reviews appear here after consultations.
+                </p>
+              )}
+            </section>
           </aside>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

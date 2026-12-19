@@ -84,9 +84,9 @@ export default function Home() {
     let active = true;
 
     Promise.allSettled([
-      api.get('/api/public/chambers', { auth: false }),
-      api.get('/api/stores', { auth: false }),
-      api.get('/api/public/overview', { auth: false }),
+      api.get('/api/discover/doctors', { auth: false }),
+      api.get('/api/discover/clinics', { auth: false }),
+      api.get('/api/discover/overview', { auth: false }),
     ])
       .then(([schedRes, storeRes, overviewRes]) => {
         if (!active) return;
@@ -112,7 +112,7 @@ export default function Home() {
   const handleHeroSearch = (e) => {
     e.preventDefault();
     const trimmed = query.trim();
-    navigate(trimmed ? `/specialists?q=${encodeURIComponent(trimmed)}` : '/specialists');
+    navigate(trimmed ? `/doctors?q=${encodeURIComponent(trimmed)}` : '/doctors');
   };
 
   const counts = overview?.counts;
@@ -188,12 +188,12 @@ export default function Home() {
             </search>
 
             <div className="cp-hero-actions">
-              <Link to="/specialists" className="cp-btn cp-btn--dark">
-                <span>Browse all specialists</span>
+              <Link to="/doctors" className="cp-btn cp-btn--dark">
+                <span>Browse all doctors</span>
                 <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </Link>
-              <Link to="/pharmacies" className="cp-btn cp-btn--secondary">
-                View partner pharmacies
+              <Link to="/clinics" className="cp-btn cp-btn--secondary">
+                View clinics &amp; pharmacies
               </Link>
             </div>
           </div>
@@ -206,9 +206,9 @@ export default function Home() {
                 <span>Live visiting schedules</span>
               </div>
               <div className="cp-schedule-board__stats">
-                <span>{counts ? `${counts.doctors} specialists` : 'Live directory'}</span>
-                <span>{counts ? `${counts.stores} partner stores` : ''}</span>
-                <span>{counts ? `${counts.schedules} active clinics` : ''}</span>
+                <span>{counts ? `${counts.doctors} doctors` : 'Live directory'}</span>
+                <span>{counts ? `${counts.clinics} clinics` : ''}</span>
+                <span>{counts ? `${counts.bookings} bookings` : ''}</span>
               </div>
             </div>
 
@@ -218,57 +218,41 @@ export default function Home() {
               </div>
             ) : schedules.length > 0 ? (
               <div className="cp-schedule-board__rows">
-                {schedules.slice(0, 4).map((item) => {
-                  const docName = item.doctor_name || item.name;
-                  const storeName = item.pharmacy_name || item.store_name;
-                  const scheduleId = item.schedule_id ?? item.assignment_id;
-                  return (
-                    <div
-                      className="cp-schedule-row"
-                      key={scheduleId ?? `${item.doctor_id}-${item.pharmacy_id ?? item.store_id}`}
-                    >
-                      <div className="cp-schedule-row__doc">
-                        <strong>Dr. {docName}</strong>
-                        <span>{item.specialization}</span>
-                      </div>
-                      <div className="cp-schedule-row__store">
-                        <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
-                        <span>{storeName}</span>
-                      </div>
-                      <div className="cp-schedule-row__days">
-                        <div>{item.available_days}</div>
-                        {item.time_range && (
-                          <span className="cp-mono" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                            {item.time_range}
-                          </span>
-                        )}
-                      </div>
-                      <div className="cp-schedule-row__fee">
-                        ₹{Number(item.consultation_fee || 0).toLocaleString('en-IN')}
-                      </div>
-                      {scheduleId ? (
-                        <Link
-                          to={`/book/${scheduleId}`}
-                          className="cp-btn cp-btn--primary cp-btn--sm"
-                        >
-                          Book slot
-                        </Link>
-                      ) : (
-                        <Link
-                          to={`/specialists?q=${encodeURIComponent(docName)}`}
-                          className="cp-btn cp-btn--secondary cp-btn--sm"
-                        >
-                          Details
-                        </Link>
+                {schedules.slice(0, 4).map((item) => (
+                  <div className="cp-schedule-row" key={item.id}>
+                    <div className="cp-schedule-row__doc">
+                      <strong>Dr. {item.name}</strong>
+                      <span>
+                        {item.specialization} · ★ {Number(item.rating_avg || 0).toFixed(1)}
+                      </span>
+                    </div>
+                    <div className="cp-schedule-row__store">
+                      <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>
+                        {item.clinic_name} ({item.room_label})
+                      </span>
+                    </div>
+                    <div className="cp-schedule-row__days">
+                      <div>{item.available_days}</div>
+                      {item.time_range && (
+                        <span className="cp-mono" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                          {item.time_range}
+                        </span>
                       )}
                     </div>
-                  );
-                })}
+                    <div className="cp-schedule-row__fee">
+                      ₹{Number(item.consultation_fee || 0).toLocaleString('en-IN')}
+                    </div>
+                    <Link to={`/book/${item.id}`} className="cp-btn cp-btn--primary cp-btn--sm">
+                      Book slot
+                    </Link>
+                  </div>
+                ))}
               </div>
             ) : (
               <div style={{ padding: '20px 4px' }} className="cp-muted">
-                Visiting schedules are updated by CarePulse administrators.{' '}
-                <Link to="/specialists">Open the full directory</Link>.
+                Visiting schedules appear here as clinics publish doctor timings.{' '}
+                <Link to="/doctors">Open the full directory</Link>.
               </div>
             )}
           </div>
@@ -392,13 +376,13 @@ export default function Home() {
                 stores.slice(0, 4).map((store) => (
                   <div key={store.id} className="cp-store-ledger__item">
                     <div>
-                      <h3>{store.store_name}</h3>
+                      <h3>{store.name}</h3>
                       <p>{store.address}</p>
                     </div>
                     <div className="cp-mono" style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <Phone size={14} strokeWidth={1.5} aria-hidden="true" />
-                        {store.contact_info}
+                        {store.phone}
                       </span>
                     </div>
                   </div>

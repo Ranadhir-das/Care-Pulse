@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthContext';
@@ -14,111 +14,125 @@ import Login from './components/auth/Login';
 import Signup from './components/auth/Signup';
 
 import Home from './components/user/Home';
-import Specialists from './components/user/Specialists';
-import BookSlot from './components/user/BookSlot';
-import Pharmacies from './components/user/Pharmacies';
 import CareServices from './components/user/CareServices';
 import About from './components/user/About';
 import Contact from './components/user/Contact';
 
-import AdminLayout from './components/admin/AdminLayout';
-import AdminDashboard from './components/admin/AdminDashboard';
-import ManageUsers from './components/admin/ManageUsers';
-import ManageDoctors from './components/admin/ManageDoctors';
-import PatientRecords from './components/admin/PatientRecords';
-import LinkDoctor from './components/admin/LinkDoctor';
-import ManageStores from './components/admin/ManageStores';
-import SuperAdminBookings from './components/admin/SuperAdminBookings';
+// Route-level code splitting for zero initial load lag
+const Specialists = lazy(() => import('./components/user/Specialists'));
+const BookSlot = lazy(() => import('./components/user/BookSlot'));
+const Pharmacies = lazy(() => import('./components/user/Pharmacies'));
 
-import PharmacyLayout from './components/pharmacy/PharmacyLayout';
-import PharmacyDashboard from './components/pharmacy/PharmacyDashboard';
-import PharmacyLocationSettings from './components/pharmacy/PharmacyLocationSettings';
-import PharmacyDoctors from './components/pharmacy/PharmacyDoctors';
-import PharmacyBookings from './components/pharmacy/PharmacyBookings';
-import PharmacyPrescriptions from './components/pharmacy/PharmacyPrescriptions';
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
+const AdminClinics = lazy(() => import('./components/admin/AdminClinics'));
+const AdminDoctors = lazy(() => import('./components/admin/AdminDoctors'));
+const AdminBookings = lazy(() => import('./components/admin/AdminBookings'));
+const AdminUsers = lazy(() => import('./components/admin/AdminUsers'));
 
-import PatientLayout from './components/patient/PatientLayout';
-import PatientBookings from './components/patient/PatientBookings';
-import PatientPrescriptions from './components/patient/PatientPrescriptions';
-import PatientProfile from './components/patient/PatientProfile';
+const ClinicLayout = lazy(() => import('./components/clinic/ClinicLayout'));
+const ClinicDashboard = lazy(() => import('./components/clinic/ClinicDashboard'));
+const ClinicBookings = lazy(() => import('./components/clinic/ClinicBookings'));
+const ClinicDoctors = lazy(() => import('./components/clinic/ClinicDoctors'));
+const ClinicPrescriptions = lazy(() => import('./components/clinic/ClinicPrescriptions'));
+const ClinicSettings = lazy(() => import('./components/clinic/ClinicSettings'));
+
+const PatientLayout = lazy(() => import('./components/patient/PatientLayout'));
+const PatientDashboard = lazy(() => import('./components/patient/PatientDashboard'));
+const PatientPrescriptions = lazy(() => import('./components/patient/PatientPrescriptions'));
+const PatientProfile = lazy(() => import('./components/patient/PatientProfile'));
+
+function PageFallback() {
+  return (
+    <main className="cp-state-page" aria-busy="true">
+      <div className="cp-state-card">
+        <div className="cp-spinner" aria-hidden="true" />
+        <p>Loading…</p>
+      </div>
+    </main>
+  );
+}
 
 export function AppRoutes() {
   return (
     <AutoLogout>
-      <Routes>
-        {/* Public pages with shared Navbar & Footer */}
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/specialists" element={<Specialists />} />
-          <Route path="/book/:scheduleId" element={<BookSlot />} />
-          <Route path="/pharmacies" element={<Pharmacies />} />
-          <Route path="/care-services" element={<CareServices />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          {/* Public Pages */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/doctors" element={<Specialists />} />
+            <Route path="/book/:doctorId" element={<BookSlot />} />
+            <Route path="/clinics" element={<Pharmacies />} />
+            <Route path="/care-services" element={<CareServices />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
 
-          {/* Backward-compatible route aliases */}
-          <Route path="/find-doctors" element={<Navigate to="/specialists" replace />} />
-          <Route path="/FindDoctors" element={<Navigate to="/specialists" replace />} />
-          <Route path="/services" element={<Navigate to="/care-services" replace />} />
-          <Route path="/Signup" element={<Navigate to="/signup" replace />} />
-          <Route path="/store/*" element={<Navigate to="/pharmacy" replace />} />
+            {/* Clean backward-compatible aliases */}
+            <Route path="/specialists" element={<Navigate to="/doctors" replace />} />
+            <Route path="/find-doctors" element={<Navigate to="/doctors" replace />} />
+            <Route path="/FindDoctors" element={<Navigate to="/doctors" replace />} />
+            <Route path="/pharmacies" element={<Navigate to="/clinics" replace />} />
+            <Route path="/services" element={<Navigate to="/care-services" replace />} />
+            <Route path="/Signup" element={<Navigate to="/signup" replace />} />
+            <Route path="/pharmacy/*" element={<Navigate to="/clinic" replace />} />
+            <Route path="/store/*" element={<Navigate to="/clinic" replace />} />
 
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
-        {/* Protected Super Admin Portal */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute allowedRole="super_admin">
-              <AdminLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<AdminDashboard />} />
-          <Route path="users" element={<ManageUsers />} />
-          <Route path="stores" element={<ManageStores />} />
-          <Route path="doctors" element={<ManageDoctors />} />
-          <Route path="link-doctor" element={<LinkDoctor />} />
-          <Route path="bookings" element={<SuperAdminBookings />} />
-          <Route path="patients" element={<PatientRecords />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
-        </Route>
+          {/* Admin Portal */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="clinics" element={<AdminClinics />} />
+            <Route path="doctors" element={<AdminDoctors />} />
+            <Route path="bookings" element={<AdminBookings />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Route>
 
-        {/* Protected Pharmacy Portal */}
-        <Route
-          path="/pharmacy"
-          element={
-            <ProtectedRoute allowedRole="pharmacy">
-              <PharmacyLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<PharmacyDashboard />} />
-          <Route path="location" element={<PharmacyLocationSettings />} />
-          <Route path="doctors" element={<PharmacyDoctors />} />
-          <Route path="bookings" element={<PharmacyBookings />} />
-          <Route path="prescriptions" element={<PharmacyPrescriptions />} />
-          <Route path="*" element={<Navigate to="/pharmacy" replace />} />
-        </Route>
+          {/* Clinic / Pharmacy Portal */}
+          <Route
+            path="/clinic"
+            element={
+              <ProtectedRoute allowedRole="clinic">
+                <ClinicLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<ClinicDashboard />} />
+            <Route path="bookings" element={<ClinicBookings />} />
+            <Route path="doctors" element={<ClinicDoctors />} />
+            <Route path="prescriptions" element={<ClinicPrescriptions />} />
+            <Route path="settings" element={<ClinicSettings />} />
+            <Route path="*" element={<Navigate to="/clinic" replace />} />
+          </Route>
 
-        {/* Protected Patient Account Portal */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute allowedRole="user">
-              <PatientLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<PatientBookings />} />
-          <Route path="prescriptions" element={<PatientPrescriptions />} />
-          <Route path="profile" element={<PatientProfile />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Route>
-      </Routes>
+          {/* Patient Portal */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRole="patient">
+                <PatientLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<PatientDashboard />} />
+            <Route path="prescriptions" element={<PatientPrescriptions />} />
+            <Route path="profile" element={<PatientProfile />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </AutoLogout>
   );
 }

@@ -69,7 +69,7 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
-      const data = await api.post('/api/public/contact', formData, { auth: false });
+      const data = await api.post('/api/discover/contact', formData, { auth: false });
       setSubmittedRef(data.referenceId || 'RECEIVED');
       setFormData({
         name: '',

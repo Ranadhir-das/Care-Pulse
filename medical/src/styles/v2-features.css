@@ -1656,6 +1656,309 @@ a.cp-kpi-card:hover {
 }
 
 /* ============================================================================
+ * v3 E-Commerce Doctor Discovery, Ratings, Rooms, Follow-Up Reminders & WhatsApp
+ * ============================================================================ */
+.cp-page-banner--compact {
+  padding-block: 30px 24px;
+}
+
+.cp-ecom-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-block-end: 18px;
+}
+
+.cp-ecom-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cp-ecom-filter-toggle {
+  display: none;
+}
+
+.cp-ecom-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cp-ecom-filters {
+  position: sticky;
+  inset-block-start: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cp-ecom-filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.cp-ecom-filters__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.cp-facet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp-facet h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.cp-facet-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cp-ecom-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.cp-ecom-results__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.cp-ecom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.cp-ecom-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+
+.cp-ecom-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.cp-ecom-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cp-ecom-card__top h2 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+
+.cp-ecom-card__qual {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cp-ecom-card__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.cp-ecom-card__fee {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.1;
+}
+
+.cp-ecom-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.cp-ecom-card__info > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.cp-ecom-card__info svg {
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.cp-ecom-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: auto;
+  padding-block-start: 4px;
+}
+
+.cp-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cp-room-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* WhatsApp Action Button */
+.cp-btn--whatsapp {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cp-btn--whatsapp:hover {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+  color: #ffffff;
+}
+
+/* Follow-Up Reminder Banner on Patient Dashboard */
+.cp-followup-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-followup-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #fffbeb 0%, #eff6ff 100%);
+  border: 1px solid #f59e0b;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.1);
+}
+
+[data-theme='dark'] .cp-followup-banner {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(37, 99, 235, 0.16) 100%);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.cp-followup-banner__icon {
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cp-followup-banner__body {
+  flex: 1 1 280px;
+  min-inline-size: 0;
+}
+
+.cp-followup-banner__body p {
+  margin: 4px 0 2px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.cp-followup-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .cp-ecom-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-ecom-filter-toggle {
+    display: inline-flex;
+  }
+
+  .cp-ecom-filters {
+    position: static;
+    display: none;
+  }
+
+  .cp-ecom-filters--open {
+    display: flex;
+  }
+}
+
+@media (max-width: 520px) {
+  .cp-ecom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
  * Responsive Breakpoints
  * ============================================================================ */
 @media (max-width: 1080px) {

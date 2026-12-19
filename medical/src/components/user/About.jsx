@@ -51,7 +51,7 @@ export default function About() {
   useEffect(() => {
     let active = true;
     api
-      .get('/api/public/overview', { auth: false })
+      .get('/api/discover/overview', { auth: false })
       .then((data) => {
         if (active && data?.counts) setCounts(data.counts);
       })

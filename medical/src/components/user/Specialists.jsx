@@ -1,109 +1,139 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
   MapPin,
-  Calendar,
   Clock,
-  Phone,
-  Stethoscope,
-  Crosshair,
-  Scale,
-  X,
-  RotateCcw,
-  ArrowRight,
+  Star,
   Navigation,
+  Crosshair,
+  SlidersHorizontal,
+  X,
+  Scale,
+  Calendar,
+  Building2,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
-const WEEKDAY_OPTIONS = [
-  { value: 'all', label: 'All visiting days' },
-  { value: '1', label: 'Monday' },
-  { value: '2', label: 'Tuesday' },
-  { value: '3', label: 'Wednesday' },
-  { value: '4', label: 'Thursday' },
-  { value: '5', label: 'Friday' },
-  { value: '6', label: 'Saturday' },
-  { value: '0', label: 'Sunday' },
+const TIME_OPTIONS = [
+  { id: 'all', label: 'Any Time' },
+  { id: 'morning', label: 'Morning (6–12)' },
+  { id: 'afternoon', label: 'Afternoon (12–5)' },
+  { id: 'evening', label: 'Evening (5–10)' },
 ];
 
-const formatDateShort = (iso) => {
-  if (!iso) return 'Check schedule';
-  const d = new Date(`${iso}T00:00:00`);
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-};
+const WEEKDAYS = [
+  { id: 'all', label: 'Any' },
+  { id: '1', label: 'Mon' },
+  { id: '2', label: 'Tue' },
+  { id: '3', label: 'Wed' },
+  { id: '4', label: 'Thu' },
+  { id: '5', label: 'Fri' },
+  { id: '6', label: 'Sat' },
+  { id: '0', label: 'Sun' },
+];
+
+const FEE_OPTIONS = [
+  { id: '', label: 'Any Fee' },
+  { id: '400', label: 'Under ₹400' },
+  { id: '500', label: 'Under ₹500' },
+  { id: '600', label: 'Under ₹600' },
+  { id: '800', label: 'Under ₹800' },
+];
+
+const DISTANCE_OPTIONS = [
+  { id: '', label: 'Any Distance' },
+  { id: '2', label: 'Within 2 km' },
+  { id: '5', label: 'Within 5 km' },
+  { id: '10', label: 'Within 10 km' },
+  { id: '25', label: 'Within 25 km' },
+];
+
+const RATING_OPTIONS = [
+  { id: '', label: 'All Ratings' },
+  { id: '4.5', label: '4.5★ & up' },
+  { id: '4', label: '4.0★ & up' },
+  { id: '3.5', label: '3.5★ & up' },
+];
 
 export default function Specialists() {
-  useDocumentTitle('Find Specialists & Compare');
+  useDocumentTitle('Find Doctors & Book Slots');
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [results, setResults] = useState([]);
-  const [search, setSearch] = useState(searchParams.get('q') || '');
-  const [selectedSpecialty, setSelectedSpecialty] = useState(searchParams.get('specialty') || 'all');
-  const [selectedDay, setSelectedDay] = useState('all');
-  const [sortBy, setSortBy] = useState('soonest');
-  const [userLocation, setUserLocation] = useState(null);
+  const [query, setQuery] = useState(searchParams.get('q') || '');
+  const [specialty, setSpecialty] = useState(searchParams.get('specialty') || 'all');
+  const [timeOfDay, setTimeOfDay] = useState('all');
+  const [day, setDay] = useState('all');
+  const [maxFee, setMaxFee] = useState('');
+  const [maxDistanceKm, setMaxDistanceKm] = useState('');
+  const [minRating, setMinRating] = useState('');
+  const [sort, setSort] = useState('recommended');
+  const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
 
+  const [doctors, setDoctors] = useState([]);
+  const [allSpecialties, setAllSpecialties] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-
+  const dialogRef = useRef(null);
   const searchId = useId();
-  const dayId = useId();
-  const sortId = useId();
-  const compareDialogRef = useRef(null);
-  const compareTitleId = useId();
 
-  const loadChambers = useCallback(async () => {
+  useEffect(() => {
+    api
+      .get('/api/discover/overview', { auth: false })
+      .then((res) => {
+        if (Array.isArray(res?.specialties)) {
+          setAllSpecialties(res.specialties.map((s) => s.specialization));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const fetchDoctors = useCallback(async () => {
     setIsLoading(true);
-    setError('');
     try {
       const params = new URLSearchParams();
-      if (userLocation) {
-        params.set('lat', String(userLocation.lat));
-        params.set('lng', String(userLocation.lng));
+      if (query.trim()) params.set('q', query.trim());
+      if (specialty !== 'all') params.set('specialty', specialty);
+      if (timeOfDay !== 'all') params.set('timeOfDay', timeOfDay);
+      if (day !== 'all') params.set('day', day);
+      if (maxFee) params.set('maxFee', maxFee);
+      if (minRating) params.set('minRating', minRating);
+      if (coords) {
+        params.set('lat', String(coords.lat));
+        params.set('lng', String(coords.lng));
+        if (maxDistanceKm) params.set('maxDistanceKm', maxDistanceKm);
       }
-      params.set('sort', sortBy);
+      if (sort) params.set('sort', sort);
 
-      const data = await api.get(`/api/public/chambers?${params.toString()}`, { auth: false });
-      setResults(Array.isArray(data) ? data : []);
+      const data = await api.get(`/api/discover/doctors?${params.toString()}`, { auth: false });
+      setDoctors(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'Unable to load specialists right now.');
-      setResults([]);
+      toast.error(err.message || 'Could not load doctors.');
     } finally {
       setIsLoading(false);
     }
-  }, [userLocation, sortBy]);
+  }, [query, specialty, timeOfDay, day, maxFee, maxDistanceKm, minRating, coords, sort, toast]);
 
   useEffect(() => {
-    loadChambers();
-  }, [loadChambers]);
+    const t = setTimeout(fetchDoctors, 180);
+    return () => clearTimeout(t);
+  }, [fetchDoctors]);
 
   useEffect(() => {
-    const qParam = searchParams.get('q') || '';
-    const specParam = searchParams.get('specialty') || 'all';
-    setSearch(qParam);
-    setSelectedSpecialty(specParam);
-  }, [searchParams]);
-
-  useEffect(() => {
-    const dialog = compareDialogRef.current;
+    const dialog = dialogRef.current;
     if (!dialog) return;
-    if (compareOpen && !dialog.open) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-    } else if (!compareOpen && dialog.open) {
-      dialog.close();
-    }
+    if (compareOpen && !dialog.open) dialog.showModal();
+    if (!compareOpen && dialog.open) dialog.close();
   }, [compareOpen]);
 
-  const handleDetectLocation = () => {
+  const detectLocation = () => {
     if (!navigator.geolocation) {
       toast.error('Geolocation is not supported in this browser.');
       return;
@@ -111,419 +141,428 @@ export default function Specialists() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserLocation({
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-        });
-        setSortBy('distance');
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setSort('distance');
         setLocating(false);
-        toast.success('Location detected. Showing distances and nearest chambers first.');
+        toast.success('GPS detected! Doctors sorted by nearest clinic.');
       },
       () => {
+        // Fallback to Ghatal center for local demo testing if permission blocked
+        setCoords({ lat: 22.666, lng: 87.7429 });
+        setSort('distance');
         setLocating(false);
-        toast.info('Location access denied. You can still compare by fee and schedule.');
+        toast.info('Using Ghatal central coordinates to show clinic distances.');
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { timeout: 6000 }
     );
   };
 
-  const specialties = useMemo(() => {
-    const set = new Set();
-    results.forEach((r) => {
-      if (r.specialization) set.add(r.specialization.trim());
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [results]);
+  const resetFilters = () => {
+    setQuery('');
+    setSpecialty('all');
+    setTimeOfDay('all');
+    setDay('all');
+    setMaxFee('');
+    setMaxDistanceKm('');
+    setMinRating('');
+    setSort('recommended');
+    setSearchParams({});
+  };
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    const matches = results.filter((item) => {
-      if (
-        selectedSpecialty !== 'all' &&
-        (item.specialization || '').toLowerCase() !== selectedSpecialty.toLowerCase()
-      ) {
-        return false;
-      }
-
-      if (selectedDay !== 'all') {
-        const dayNum = Number(selectedDay);
-        const matchesWeekday = Array.isArray(item.weekdays) && item.weekdays.includes(dayNum);
-        const matchesUpcoming = (item.upcoming_dates || []).some(
-          (d) => new Date(`${d.date}T00:00:00`).getDay() === dayNum
-        );
-        if (!matchesWeekday && !matchesUpcoming) return false;
-      }
-
-      if (!term) return true;
-
-      const haystack = [
-        item.doctor_name,
-        item.qualification,
-        item.specialization,
-        item.pharmacy_name,
-        item.pharmacy_address,
-        item.city,
-        ...(item.disease_expertise || []),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return term
-        .split(/\s+/)
-        .filter(Boolean)
-        .every((tok) => haystack.includes(tok));
-    });
-
-    const sorted = [...matches];
-    if (sortBy === 'distance') {
-      sorted.sort((a, b) => (a.distance_km ?? 99999) - (b.distance_km ?? 99999));
-    } else if (sortBy === 'fee_asc') {
-      sorted.sort((a, b) => a.consultation_fee - b.consultation_fee);
-    } else if (sortBy === 'fee_desc') {
-      sorted.sort((a, b) => b.consultation_fee - a.consultation_fee);
-    } else if (sortBy === 'name') {
-      sorted.sort((a, b) => a.doctor_name.localeCompare(b.doctor_name));
-    }
-    return sorted;
-  }, [results, search, selectedSpecialty, selectedDay, sortBy]);
-
-  const toggleCompare = (scheduleId) => {
+  const toggleCompare = (id) => {
     setCompareIds((prev) => {
-      if (prev.includes(scheduleId)) return prev.filter((id) => id !== scheduleId);
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (prev.length >= 3) {
-        toast.info('You can compare up to 3 specialists side-by-side.');
+        toast.info('Compare up to 3 doctors side-by-side.');
         return prev;
       }
-      return [...prev, scheduleId];
+      return [...prev, id];
     });
   };
 
   const comparedItems = useMemo(
-    () => results.filter((item) => compareIds.includes(item.schedule_id)),
-    [results, compareIds]
+    () => doctors.filter((d) => compareIds.includes(d.id)),
+    [doctors, compareIds]
   );
 
-  const hasFilters = Boolean(search.trim()) || selectedSpecialty !== 'all' || selectedDay !== 'all';
-
-  const resetFilters = () => {
-    setSearch('');
-    setSelectedSpecialty('all');
-    setSelectedDay('all');
-    setSortBy(userLocation ? 'distance' : 'soonest');
-    setSearchParams({});
-  };
+  const activeFilterCount = [
+    specialty !== 'all',
+    timeOfDay !== 'all',
+    day !== 'all',
+    Boolean(maxFee),
+    Boolean(maxDistanceKm && coords),
+    Boolean(minRating),
+  ].filter(Boolean).length;
 
   return (
     <main id="main-content">
-      <section className="cp-page-banner">
-        <div className="cp-container cp-page-banner__grid">
-          <div>
-            <p className="cp-kicker">
-              <span className="cp-pulse-dot" aria-hidden="true" />
-              <span>Disease &amp; Specialist Directory</span>
-            </p>
-            <h1>Find visiting specialists</h1>
-            <p className="cp-lead">
-              Search by disease, symptom, or specialty. Compare consultation fees, distance from
-              your location, and visiting hours — then book your slot online.
-            </p>
+      {/* Compact Search Header */}
+      <section className="cp-page-banner cp-page-banner--compact">
+        <div className="cp-container">
+          <div className="cp-ecom-head">
+            <div>
+              <p className="cp-kicker">
+                <span className="cp-pulse-dot" aria-hidden="true" />
+                <span>Smart Doctor &amp; Clinic Finder</span>
+              </p>
+              <h1>Find &amp; Book Visiting Doctors</h1>
+              <p className="cp-lead" style={{ marginBottom: 0 }}>
+                Search by disease or specialty, filter by time slot, clinic distance, fee, and verified ratings.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`cp-btn cp-btn--sm ${coords ? 'cp-btn--store' : 'cp-btn--secondary'}`}
+              onClick={detectLocation}
+              disabled={locating}
+            >
+              <Crosshair size={15} aria-hidden="true" />
+              <span>{locating ? 'Locating…' : coords ? 'GPS Active (Distance On)' : 'Use My Location'}</span>
+            </button>
           </div>
-          <div className="cp-page-banner__meta">
-            <div className="cp-mini-stat">
-              <span className="cp-mini-stat__num">{results.length}</span>
-              <span className="cp-mini-stat__label">Active chambers</span>
+
+          <div className="cp-ecom-search-bar">
+            <div className="cp-search-inline" style={{ flex: '1 1 300px' }}>
+              <label htmlFor={searchId} className="visually-hidden">
+                Search by disease, symptom, doctor name, specialty, or clinic
+              </label>
+              <Search size={17} className="cp-search-inline__icon" aria-hidden="true" />
+              <input
+                id={searchId}
+                type="search"
+                placeholder="Search disease (Fever, Chest Pain, Acne), specialty, doctor, or clinic…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </div>
-            <div className="cp-mini-stat">
-              <span className="cp-mini-stat__num">{specialties.length}</span>
-              <span className="cp-mini-stat__label">Specialties</span>
-            </div>
+
+            <select
+              className="cp-select-control cp-select-control--compact"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort doctors"
+            >
+              <option value="recommended">Sort: Recommended</option>
+              <option value="distance">Nearest Clinic First</option>
+              <option value="rating">Highest Rated First</option>
+              <option value="fee_asc">Fee: Low to High</option>
+              <option value="fee_desc">Fee: High to Low</option>
+              <option value="soonest">Soonest Available</option>
+            </select>
+
+            <button
+              type="button"
+              className="cp-btn cp-btn--secondary cp-btn--sm cp-ecom-filter-toggle"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              <span>Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}</span>
+            </button>
           </div>
         </div>
       </section>
 
+      {/* E-Commerce 2-Column Faceted Layout */}
       <section className="cp-section cp-section--tight">
-        <div className="cp-container">
-          <div className="cp-directory-controls cp-directory-controls--v2">
-            <div className="cp-search-input-wrap" role="search">
-              <label htmlFor={searchId} className="visually-hidden">
-                Search by disease, symptom, doctor name, or pharmacy
-              </label>
-              <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-              <input
-                id={searchId}
-                type="search"
-                placeholder="Search disease (e.g. heart, leg pain, fever), doctor, or pharmacy"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoCorrect="off"
-              />
+        <div className="cp-container cp-ecom-layout">
+          {/* Left Sticky Filter Sidebar */}
+          <aside
+            className={`cp-ecom-filters ${mobileFiltersOpen ? 'cp-ecom-filters--open' : ''}`}
+            aria-label="Filter doctors"
+          >
+            <div className="cp-ecom-filters__head">
+              <h2>
+                <SlidersHorizontal size={15} aria-hidden="true" /> Filters
+              </h2>
+              {activeFilterCount > 0 && (
+                <button type="button" className="cp-link-btn" onClick={resetFilters}>
+                  <RotateCcw size={12} aria-hidden="true" /> Reset
+                </button>
+              )}
             </div>
 
-            <button
-              type="button"
-              className={`cp-btn ${userLocation ? 'cp-btn--primary' : 'cp-btn--secondary'}`}
-              onClick={handleDetectLocation}
-              disabled={locating}
-            >
-              <Crosshair size={16} aria-hidden="true" />
-              <span>
-                {locating ? 'Locating…' : userLocation ? 'Distance active' : 'Near me (km)'}
-              </span>
-            </button>
-
-            <div>
-              <label htmlFor={dayId} className="visually-hidden">
-                Filter by visiting day
-              </label>
-              <select
-                id={dayId}
-                className="cp-select-control"
-                value={selectedDay}
-                onChange={(e) => setSelectedDay(e.target.value)}
-              >
-                {WEEKDAY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
+            {/* Time of Day */}
+            <div className="cp-facet">
+              <h3>Consultation Time</h3>
+              <div className="cp-facet-pills">
+                {TIME_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`cp-chip ${timeOfDay === opt.id ? 'cp-chip--active' : ''}`}
+                    aria-pressed={timeOfDay === opt.id}
+                    onClick={() => setTimeOfDay(opt.id)}
+                  >
                     {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Visiting Day */}
+            <div className="cp-facet">
+              <h3>Visiting Day</h3>
+              <div className="cp-facet-pills">
+                {WEEKDAYS.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    className={`cp-chip ${day === w.id ? 'cp-chip--active' : ''}`}
+                    aria-pressed={day === w.id}
+                    onClick={() => setDay(w.id)}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Specialty */}
+            <div className="cp-facet">
+              <h3>Specialty</h3>
+              <select
+                className="cp-select-control cp-select-control--compact"
+                style={{ inlineSize: '100%' }}
+                value={specialty}
+                onChange={(e) => setSpecialty(e.target.value)}
+                aria-label="Filter by specialty"
+              >
+                <option value="all">All Specialties</option>
+                {allSpecialties.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div>
-              <label htmlFor={sortId} className="visually-hidden">
-                Sort results
-              </label>
-              <select
-                id={sortId}
-                className="cp-select-control"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-              >
-                <option value="soonest">Sort: Earliest visit</option>
-                <option value="distance">Sort: Nearest first</option>
-                <option value="fee_asc">Fee: Low to high</option>
-                <option value="fee_desc">Fee: High to low</option>
-                <option value="name">Name (A–Z)</option>
-              </select>
-            </div>
-          </div>
-
-          {specialties.length > 0 && (
-            <div className="cp-chip-bar" role="group" aria-label="Filter by specialty">
-              <button
-                type="button"
-                className="cp-chip"
-                aria-pressed={selectedSpecialty === 'all'}
-                onClick={() => setSelectedSpecialty('all')}
-              >
-                All specialties
-              </button>
-              {specialties.map((spec) => (
-                <button
-                  key={spec}
-                  type="button"
-                  className="cp-chip"
-                  aria-pressed={selectedSpecialty.toLowerCase() === spec.toLowerCase()}
-                  onClick={() => setSelectedSpecialty(spec)}
-                >
-                  {spec}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="cp-results-bar">
-            <span className="cp-mono">
-              Showing {filtered.length} of {results.length} bookable{' '}
-              {results.length === 1 ? 'chamber' : 'chambers'}
-            </span>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              {compareIds.length >= 2 && (
+            {/* Distance */}
+            <div className="cp-facet">
+              <h3>Clinic Distance</h3>
+              {!coords ? (
                 <button
                   type="button"
-                  className="cp-btn cp-btn--primary cp-btn--sm"
-                  onClick={() => setCompareOpen(true)}
+                  className="cp-btn cp-btn--secondary cp-btn--sm cp-btn--full"
+                  onClick={detectLocation}
                 >
-                  <Scale size={14} aria-hidden="true" />
-                  <span>Compare ({compareIds.length})</span>
+                  <Crosshair size={14} aria-hidden="true" />
+                  <span>Enable GPS for Distance</span>
                 </button>
-              )}
-              {hasFilters && (
-                <button
-                  type="button"
-                  className="cp-btn cp-btn--ghost cp-btn--sm"
-                  onClick={resetFilters}
-                >
-                  <RotateCcw size={14} aria-hidden="true" />
-                  <span>Reset filters</span>
-                </button>
+              ) : (
+                <div className="cp-facet-pills">
+                  {DISTANCE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id || 'any'}
+                      type="button"
+                      className={`cp-chip ${maxDistanceKm === opt.id ? 'cp-chip--active' : ''}`}
+                      aria-pressed={maxDistanceKm === opt.id}
+                      onClick={() => setMaxDistanceKm(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          </div>
 
-          {error && (
-            <div role="alert" className="cp-alert cp-alert--error">
-              <span>{error}</span>
-              <button
-                type="button"
-                className="cp-btn cp-btn--secondary cp-btn--sm"
-                onClick={loadChambers}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {isLoading ? (
-            <div className="cp-empty-state" aria-busy="true">
-              <div className="cp-spinner" aria-hidden="true" />
-              <p>Loading specialist chambers and available slots…</p>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="cp-empty-state">
-              <Stethoscope size={32} strokeWidth={1.5} aria-hidden="true" />
-              <h2>No matching specialists found</h2>
-              <p>
-                {hasFilters
-                  ? 'Try clearing a filter or searching for another disease, doctor, or pharmacy.'
-                  : 'No specialist schedules are active right now.'}
-              </p>
-              {hasFilters && (
-                <button type="button" className="cp-btn cp-btn--secondary" onClick={resetFilters}>
-                  Clear all filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="cp-doctors-grid">
-              {filtered.map((item) => {
-                const isCompared = compareIds.includes(item.schedule_id);
-                return (
-                  <article
-                    className={`cp-doctor-card ${isCompared ? 'cp-doctor-card--selected' : ''}`}
-                    key={item.schedule_id}
+            {/* Consultation Fee */}
+            <div className="cp-facet">
+              <h3>Consultation Fee</h3>
+              <div className="cp-facet-pills">
+                {FEE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id || 'any'}
+                    type="button"
+                    className={`cp-chip ${maxFee === opt.id ? 'cp-chip--active' : ''}`}
+                    aria-pressed={maxFee === opt.id}
+                    onClick={() => setMaxFee(opt.id)}
                   >
-                    <div>
-                      <div className="cp-doctor-card__head">
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Doctor Reviews & Rating */}
+            <div className="cp-facet">
+              <h3>Doctor Rating</h3>
+              <div className="cp-facet-pills">
+                {RATING_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id || 'any'}
+                    type="button"
+                    className={`cp-chip ${minRating === opt.id ? 'cp-chip--active' : ''}`}
+                    aria-pressed={minRating === opt.id}
+                    onClick={() => setMinRating(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Results Grid */}
+          <div className="cp-ecom-results">
+            <div className="cp-ecom-results__meta">
+              <span>
+                Showing <strong>{doctors.length}</strong>{' '}
+                {doctors.length === 1 ? 'doctor' : 'doctors'}
+                {query ? ` for “${query}”` : ''}
+              </span>
+              {activeFilterCount > 0 && (
+                <button type="button" className="cp-link-btn" onClick={resetFilters}>
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            {isLoading ? (
+              <div className="cp-empty-state" aria-busy="true">
+                <div className="cp-spinner" aria-hidden="true" />
+                <p>Searching visiting doctors…</p>
+              </div>
+            ) : doctors.length === 0 ? (
+              <div className="cp-empty-state">
+                <Search size={32} aria-hidden="true" />
+                <h2>No matching doctors found</h2>
+                <p>Try broadening your distance, fee range, or consultation time filter.</p>
+                <button type="button" className="cp-btn cp-btn--primary cp-btn--sm" onClick={resetFilters}>
+                  Reset All Filters
+                </button>
+              </div>
+            ) : (
+              <div className="cp-ecom-grid">
+                {doctors.map((doc) => {
+                  const selected = compareIds.includes(doc.id);
+                  return (
+                    <article
+                      key={doc.id}
+                      className={`cp-ecom-card ${selected ? 'cp-doctor-card--selected' : ''}`}
+                    >
+                      <div className="cp-ecom-card__top">
                         <div>
-                          <h2>Dr. {item.doctor_name}</h2>
-                          <p className="cp-doctor-card__specialty">
-                            {item.specialization}
-                            {item.qualification ? ` · ${item.qualification}` : ''}
+                          <div className="cp-row-title-line" style={{ marginBottom: '4px' }}>
+                            <span className="cp-rating-pill">
+                              <Star size={12} fill="currentColor" aria-hidden="true" />
+                              <span>{doc.rating_avg > 0 ? doc.rating_avg.toFixed(1) : 'New'}</span>
+                              {doc.rating_count > 0 && <small>({doc.rating_count})</small>}
+                            </span>
+                            <span className="cp-badge cp-badge--info">{doc.specialization}</span>
+                            {doc.distance_km !== null && (
+                              <span className="cp-distance-pill">{doc.distance_km} km</span>
+                            )}
+                          </div>
+                          <h2>Dr. {doc.name}</h2>
+                          <p className="cp-ecom-card__qual">
+                            {doc.qualification} · {doc.experience_years} yrs exp
                           </p>
                         </div>
-                        <div className="cp-doctor-card__fee-box">
-                          <span className="cp-doctor-card__fee">
-                            ₹{item.consultation_fee.toLocaleString('en-IN')}
-                          </span>
-                          <span className="cp-doctor-card__fee-label">
-                            ₹{item.booking_fee} booking fee
-                          </span>
+
+                        <div className="cp-ecom-card__price">
+                          <span className="cp-ecom-card__fee cp-mono">₹{doc.consultation_fee}</span>
+                          <small className="cp-muted">Book ₹{doc.booking_fee} online</small>
                         </div>
                       </div>
 
-                      {item.disease_expertise.length > 0 && (
-                        <div className="cp-tag-list" aria-label="Diseases treated">
-                          {item.disease_expertise.map((tag) => (
-                            <span key={tag} className="cp-tag">
-                              {tag}
+                      {/* Disease tags */}
+                      {doc.diseases?.length > 0 && (
+                        <div className="cp-tag-list">
+                          {doc.diseases.slice(0, 5).map((d) => (
+                            <span key={d} className="cp-tag">
+                              {d}
                             </span>
                           ))}
                         </div>
                       )}
 
-                      <ul className="cp-doctor-card__meta">
-                        <li>
-                          <MapPin size={16} strokeWidth={1.75} aria-hidden="true" />
+                      {/* Clinic, Chamber Room & Schedule Details */}
+                      <div className="cp-ecom-card__info">
+                        <div>
+                          <Building2 size={14} aria-hidden="true" />
                           <span>
-                            <strong>{item.pharmacy_name}</strong>
-                            {item.pharmacy_address ? `, ${item.pharmacy_address}` : ''}
-                            {item.distance_km !== null && (
-                              <span className="cp-distance-pill">{item.distance_km} km</span>
-                            )}
+                            <strong>{doc.clinic_name}</strong> ·{' '}
+                            <span className="cp-room-tag">{doc.room_label}</span>
                           </span>
-                        </li>
-                        <li>
-                          <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                          <span className="cp-mono" style={{ fontSize: '12.5px' }}>
-                            {item.available_days || item.time_range}
-                          </span>
-                        </li>
-                        <li>
-                          <Calendar size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                        <div>
+                          <MapPin size={14} aria-hidden="true" />
                           <span>
-                            Next visit:{' '}
-                            <strong>
-                              {item.next_available_date
-                                ? formatDateShort(item.next_available_date.date)
-                                : 'No upcoming dates'}
-                            </strong>
+                            {doc.clinic_address}
+                            {doc.city ? `, ${doc.city}` : ''}
                           </span>
-                        </li>
-                        {item.pharmacy_phone && (
-                          <li>
-                            <Phone size={16} strokeWidth={1.75} aria-hidden="true" />
-                            <span className="cp-mono" style={{ fontSize: '12.5px' }}>
-                              {item.pharmacy_phone}
+                        </div>
+                        <div>
+                          <Clock size={14} aria-hidden="true" />
+                          <span className="cp-mono">
+                            {doc.available_days} · {doc.time_range}
+                          </span>
+                        </div>
+                        {doc.next_available_date && (
+                          <div>
+                            <Calendar size={14} aria-hidden="true" />
+                            <span>
+                              Next slot: <strong>{doc.next_available_date.weekday}, {doc.next_available_date.date}</strong>
                             </span>
-                          </li>
+                          </div>
                         )}
-                      </ul>
-                    </div>
+                      </div>
 
-                    <div className="cp-doctor-card__actions">
-                      <Link
-                        to={`/book/${item.schedule_id}`}
-                        className="cp-btn cp-btn--primary cp-btn--full"
-                      >
-                        <span>Book slot</span>
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </Link>
-                      <button
-                        type="button"
-                        className={`cp-btn ${isCompared ? 'cp-btn--dark' : 'cp-btn--secondary'}`}
-                        onClick={() => toggleCompare(item.schedule_id)}
-                        aria-pressed={isCompared}
-                        title="Compare fee, distance, and schedule"
-                      >
-                        <Scale size={15} aria-hidden="true" />
-                        <span>{isCompared ? 'Added' : 'Compare'}</span>
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                      <div className="cp-ecom-card__actions">
+                        <Link to={`/book/${doc.id}`} className="cp-btn cp-btn--primary cp-btn--sm">
+                          Book Slot
+                        </Link>
+                        {doc.directions_url && (
+                          <a
+                            href={doc.directions_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="cp-btn cp-btn--secondary cp-btn--sm"
+                          >
+                            <Navigation size={14} aria-hidden="true" />
+                            <span>Route</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className={`cp-btn cp-btn--sm ${selected ? 'cp-btn--store' : 'cp-btn--ghost'}`}
+                          onClick={() => toggleCompare(doc.id)}
+                        >
+                          <Scale size={14} aria-hidden="true" />
+                          <span>{selected ? 'Comparing' : 'Compare'}</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* Floating Comparison Bar */}
+      {/* Floating Compare Dock */}
       {compareIds.length > 0 && (
         <div className="cp-compare-dock" role="region" aria-label="Doctor comparison tray">
           <div className="cp-compare-dock__inner">
             <span>
-              <strong>{compareIds.length}</strong> specialist{compareIds.length === 1 ? '' : 's'}{' '}
-              selected to compare
+              <strong>{compareIds.length}</strong> {compareIds.length === 1 ? 'doctor' : 'doctors'} selected for comparison
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 type="button"
-                className="cp-btn cp-btn--ghost cp-btn--sm"
-                onClick={() => setCompareIds([])}
+                className="cp-btn cp-btn--primary cp-btn--sm"
+                disabled={compareIds.length < 2}
+                onClick={() => setCompareOpen(true)}
               >
-                Clear
+                Compare Side-by-Side
               </button>
               <button
                 type="button"
-                className="cp-btn cp-btn--primary cp-btn--sm"
-                onClick={() => setCompareOpen(true)}
-                disabled={compareIds.length < 2}
+                className="cp-btn cp-btn--secondary cp-btn--sm"
+                onClick={() => setCompareIds([])}
               >
-                <Scale size={14} aria-hidden="true" />
-                <span>Compare now</span>
+                Clear
               </button>
             </div>
           </div>
@@ -532,22 +571,21 @@ export default function Specialists() {
 
       {/* Side-by-Side Comparison Modal */}
       <dialog
-        ref={compareDialogRef}
+        ref={dialogRef}
         className="cp-dialog cp-dialog--wide"
-        aria-labelledby={compareTitleId}
         onCancel={(e) => {
           e.preventDefault();
           setCompareOpen(false);
         }}
-        onClick={(e) => {
-          if (e.target === compareDialogRef.current) setCompareOpen(false);
-        }}
       >
         <div className="cp-dialog__body">
           <div className="cp-dialog__header">
-            <h2 id={compareTitleId} className="cp-dialog__title">
-              Compare Specialists
-            </h2>
+            <div>
+              <h2 className="cp-dialog__title">Compare Visiting Doctors</h2>
+              <p className="cp-muted" style={{ margin: 0 }}>
+                Side-by-side fees, ratings, visiting timings, and clinic distance
+              </p>
+            </div>
             <button
               type="button"
               className="cp-icon-btn"
@@ -569,94 +607,66 @@ export default function Specialists() {
               <thead>
                 <tr>
                   <th scope="col">Criteria</th>
-                  {comparedItems.map((item) => (
-                    <th scope="col" key={item.schedule_id}>
-                      Dr. {item.doctor_name}
+                  {comparedItems.map((i) => (
+                    <th scope="col" key={i.id}>
+                      Dr. {i.name}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 <tr>
+                  <td><strong>Rating</strong></td>
+                  {comparedItems.map((i) => (
+                    <td key={i.id} className="cp-mono">
+                      ★ {i.rating_avg.toFixed(1)} ({i.rating_count} reviews)
+                    </td>
+                  ))}
+                </tr>
+                <tr>
                   <td><strong>Specialty</strong></td>
                   {comparedItems.map((i) => (
-                    <td key={i.schedule_id}>{i.specialization} ({i.qualification})</td>
+                    <td key={i.id}>{i.specialization} ({i.qualification})</td>
                   ))}
                 </tr>
                 <tr>
-                  <td><strong>Diseases treated</strong></td>
+                  <td><strong>Consultation Fee</strong></td>
                   {comparedItems.map((i) => (
-                    <td key={i.schedule_id}>{i.disease_expertise.join(', ') || '—'}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <td><strong>Consultation fee</strong></td>
-                  {comparedItems.map((i) => (
-                    <td key={i.schedule_id} className="cp-fee-text">
-                      ₹{i.consultation_fee.toLocaleString('en-IN')}
+                    <td key={i.id} className="cp-fee-text">
+                      ₹{i.consultation_fee} (Book ₹{i.booking_fee})
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td><strong>Online booking fee</strong></td>
+                  <td><strong>Clinic &amp; Chamber</strong></td>
                   {comparedItems.map((i) => (
-                    <td key={i.schedule_id} className="cp-mono">
-                      ₹{i.booking_fee} (₹{i.due_at_pharmacy} at counter)
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td><strong>Pharmacy &amp; Distance</strong></td>
-                  {comparedItems.map((i) => (
-                    <td key={i.schedule_id}>
-                      <strong>{i.pharmacy_name}</strong>
-                      <div className="cp-cell-sub">{i.pharmacy_address}</div>
+                    <td key={i.id}>
+                      <strong>{i.clinic_name}</strong> ({i.room_label})
                       {i.distance_km !== null && (
-                        <span className="cp-distance-pill">{i.distance_km} km away</span>
+                        <div className="cp-cell-sub">{i.distance_km} km away</div>
                       )}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td><strong>Schedule &amp; Time</strong></td>
+                  <td><strong>Schedule &amp; Timing</strong></td>
                   {comparedItems.map((i) => (
-                    <td key={i.schedule_id} className="cp-mono" style={{ fontSize: '12.5px' }}>
-                      {i.available_days}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td><strong>Next available visit</strong></td>
-                  {comparedItems.map((i) => (
-                    <td key={i.schedule_id}>
-                      {i.next_available_date ? formatDateShort(i.next_available_date.date) : '—'}
+                    <td key={i.id} className="cp-mono">
+                      {i.available_days} · {i.time_range}
                     </td>
                   ))}
                 </tr>
                 <tr>
                   <td><strong>Action</strong></td>
                   {comparedItems.map((i) => (
-                    <td key={i.schedule_id}>
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        <Link
-                          to={`/book/${i.schedule_id}`}
-                          className="cp-btn cp-btn--primary cp-btn--sm"
-                          onClick={() => setCompareOpen(false)}
-                        >
-                          Book slot
-                        </Link>
-                        {i.directions_url && (
-                          <a
-                            href={i.directions_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="cp-btn cp-btn--secondary cp-btn--sm"
-                          >
-                            <Navigation size={13} aria-hidden="true" />
-                            <span>Map</span>
-                          </a>
-                        )}
-                      </div>
+                    <td key={i.id}>
+                      <Link
+                        to={`/book/${i.id}`}
+                        className="cp-btn cp-btn--primary cp-btn--sm"
+                        onClick={() => setCompareOpen(false)}
+                      >
+                        Book Slot
+                      </Link>
                     </td>
                   ))}
                 </tr>

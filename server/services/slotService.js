@@ -1,155 +1,132 @@
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEKDAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-const normalizeTime = (timeStr) => {
-  if (!timeStr) return '10:30';
-  const [h = '10', m = '30'] = String(timeStr).split(':');
-  return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`;
+const normalizeTime = (timeVal) => {
+  if (!timeVal) return '10:30';
+  const str = String(timeVal).trim();
+  return str.length >= 5 ? str.slice(0, 5) : str;
 };
 
-const parseTimeToMinutes = (timeStr) => {
-  const [h, m] = normalizeTime(timeStr).split(':').map(Number);
-  return h * 60 + m;
+const parseTimeToMinutes = (hhmm) => {
+  const [h, m] = normalizeTime(hhmm).split(':').map(Number);
+  return h * 60 + (m || 0);
 };
 
-const minutesToTime = (totalMinutes) => {
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
+const minutesToHHMM = (mins) => {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
-const formatTime12h = (timeStr) => {
-  const [hRaw, mRaw] = normalizeTime(timeStr).split(':').map(Number);
-  const suffix = hRaw >= 12 ? 'PM' : 'AM';
-  const hour12 = hRaw % 12 === 0 ? 12 : hRaw % 12;
-  return `${hour12}:${String(mRaw).padStart(2, '0')} ${suffix}`;
+const formatTime12h = (hhmm) => {
+  const [h, m] = normalizeTime(hhmm).split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m || 0).padStart(2, '0')} ${period}`;
 };
 
-const formatDateISO = (dateObj) => {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const d = String(dateObj.getDate()).padStart(2, '0');
+const formatDateISO = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 };
 
 const toDateISO = (val) => {
-  if (!val) return '';
-  if (typeof val === 'string') return val.slice(0, 10);
+  if (!val) return null;
   if (val instanceof Date) return formatDateISO(val);
   return String(val).slice(0, 10);
 };
 
-const buildScheduleSummary = ({ schedule_type, weekdays = [], start_time, end_time, specific_dates = [] }) => {
-  const sortedDays = [...new Set(weekdays.map(Number))]
-    .filter((d) => d >= 0 && d <= 6)
-    .sort((a, b) => a - b);
-
-  const dayText =
-    sortedDays.length > 0
-      ? sortedDays.map((d) => WEEKDAY_LABELS[d]).join(', ')
-      : specific_dates.length > 0
-        ? `${specific_dates.length} specific date${specific_dates.length === 1 ? '' : 's'}`
-        : schedule_type === 'specific_dates'
-          ? 'Specific dates'
-          : 'By appointment';
-
-  const rangeText = `${formatTime12h(start_time)} - ${formatTime12h(end_time)}`;
-  return `${dayText} · ${rangeText}`;
+// Classify a doctor's visiting window into time-of-day buckets for e-commerce filters
+const getTimeBuckets = (startTime, endTime) => {
+  const startMin = parseTimeToMinutes(startTime);
+  const endMin = parseTimeToMinutes(endTime);
+  const buckets = [];
+  if (startMin < 12 * 60 && endMin > 5 * 60) buckets.push('morning');
+  if (startMin < 17 * 60 && endMin > 12 * 60) buckets.push('afternoon');
+  if (endMin > 17 * 60) buckets.push('evening');
+  return buckets;
 };
 
-const generateTimeSlots = (startTime, endTime, slotDurationMins = 15, maxPatients = 20) => {
-  const startMins = parseTimeToMinutes(startTime);
-  const endMins = parseTimeToMinutes(endTime);
-  const duration = Math.max(5, Number(slotDurationMins) || 15);
-  const cap = Math.max(1, Number(maxPatients) || 20);
+const buildScheduleSummary = (weekdays = []) => {
+  const sorted = [...new Set((weekdays || []).map(Number))]
+    .filter((d) => d >= 0 && d <= 6)
+    .sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+  if (sorted.length === 7) return 'Daily';
+  if (sorted.length === 0) return 'By specific dates';
+  return sorted.map((d) => DAY_SHORT[d]).join(', ');
+};
 
-  if (endMins <= startMins) return [];
+const generateTimeSlots = (startTime, endTime, durationMins = 15, maxPatients = 20) => {
+  const start = parseTimeToMinutes(startTime);
+  const end = parseTimeToMinutes(endTime);
+  const step = Math.max(5, Number(durationMins) || 15);
+  const cap = Math.max(1, Number(maxPatients) || 20);
+  if (end <= start) return [];
 
   const slots = [];
-  for (let t = startMins; t + duration <= endMins && slots.length < cap; t += duration) {
-    const start = minutesToTime(t);
-    const end = minutesToTime(t + duration);
+  for (let cur = start; cur + step <= end && slots.length < cap; cur += step) {
+    const s = minutesToHHMM(cur);
+    const e = minutesToHHMM(cur + step);
     slots.push({
-      start_time: start,
-      end_time: end,
-      label: `${formatTime12h(start)} – ${formatTime12h(end)}`,
+      start_time: s,
+      end_time: e,
+      label: `${formatTime12h(s)} – ${formatTime12h(e)}`,
     });
   }
-
   return slots;
 };
 
-const getUpcomingAvailableDates = (schedule, dateOverrides = [], daysAhead = 28) => {
+const getUpcomingAvailableDates = (doctor, horizonDays = 21) => {
+  const weekdays = new Set((doctor.weekdays || []).map(Number));
+  const specificList = Array.isArray(doctor.specific_dates) ? doctor.specific_dates : [];
   const overrideMap = new Map();
-  dateOverrides.forEach((entry) => {
-    const iso = toDateISO(entry.visit_date);
-    if (iso) overrideMap.set(iso, entry);
+  specificList.forEach((entry) => {
+    const key = toDateISO(entry.date || entry.visit_date);
+    if (key) overrideMap.set(key, entry);
   });
 
-  const weekdaysSet = new Set((schedule.weekdays || []).map(Number));
-  const includeWeekly = schedule.schedule_type === 'weekly' || schedule.schedule_type === 'both';
-
+  const startTime = normalizeTime(doctor.start_time);
+  const endTime = normalizeTime(doctor.end_time);
+  const dates = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const dates = [];
-  for (let offset = 0; offset < daysAhead; offset += 1) {
-    const current = new Date(today);
-    current.setDate(today.getDate() + offset);
-    const iso = formatDateISO(current);
-    const dow = current.getDay();
-
+  for (let offset = 0; offset < horizonDays; offset += 1) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + offset);
+    const iso = formatDateISO(d);
+    const wd = d.getDay();
     const override = overrideMap.get(iso);
-    if (override?.is_cancelled) {
-      continue;
-    }
 
-    const isSpecialDate = Boolean(override && !override.is_cancelled);
-    const isWeeklyMatch = includeWeekly && weekdaysSet.has(dow);
+    if (override?.is_cancelled) continue;
+    const isOpen = Boolean(override) || weekdays.has(wd);
+    if (!isOpen) continue;
 
-    if (isSpecialDate || isWeeklyMatch) {
-      const startTime = normalizeTime(override?.start_time || schedule.start_time);
-      const endTime = normalizeTime(override?.end_time || schedule.end_time);
-      const maxPatients = override?.max_patients || schedule.max_patients || 16;
-
-      dates.push({
-        date: iso,
-        weekday: WEEKDAY_LABELS[dow],
-        weekday_full: WEEKDAY_FULL[dow],
-        start_time: startTime,
-        end_time: endTime,
-        time_range: `${formatTime12h(startTime)} – ${formatTime12h(endTime)}`,
-        max_patients: maxPatients,
-        is_special_date: isSpecialDate,
-        note: override?.note || null,
-      });
-    }
+    dates.push({
+      date: iso,
+      weekday: DAY_SHORT[wd],
+      weekday_full: DAY_FULL[wd],
+      start_time: startTime,
+      end_time: endTime,
+      time_range: `${formatTime12h(startTime)} – ${formatTime12h(endTime)}`,
+      note: override?.note || null,
+    });
   }
 
   return dates;
 };
 
-const expireStaleHolds = async (dbClient) => {
-  await dbClient.query(
-    `UPDATE appointments
-     SET status = 'expired'
-     WHERE status = 'pending_payment'
-       AND hold_expires_at IS NOT NULL
-       AND hold_expires_at < NOW()`
-  );
-};
-
 module.exports = {
-  WEEKDAY_LABELS,
-  WEEKDAY_FULL,
+  DAY_SHORT,
   normalizeTime,
   parseTimeToMinutes,
-  minutesToTime,
   formatTime12h,
   formatDateISO,
   toDateISO,
+  getTimeBuckets,
   buildScheduleSummary,
   generateTimeSlots,
   getUpcomingAvailableDates,
-  expireStaleHolds,
 };

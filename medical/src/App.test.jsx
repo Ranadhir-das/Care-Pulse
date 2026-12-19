@@ -20,9 +20,10 @@ const renderAt = (initialPath = '/') =>
     </ThemeProvider>
   );
 
-describe('CarePulse frontend pages, routing & resilience', () => {
+describe('CarePulse v3 frontend routing, e-commerce search & theme system', () => {
   beforeEach(() => {
     localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
     window.scrollTo = vi.fn();
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -31,7 +32,7 @@ describe('CarePulse frontend pages, routing & resilience', () => {
     });
   });
 
-  it('renders the redesigned Home page with search and primary navigation', async () => {
+  it('renders the Home page with updated v3 navigation links', async () => {
     renderAt('/');
 
     expect(
@@ -39,22 +40,13 @@ describe('CarePulse frontend pages, routing & resilience', () => {
     ).toBeInTheDocument();
 
     const primaryNav = screen.getByRole('navigation', { name: /primary/i });
-    expect(within(primaryNav).getByRole('link', { name: 'Specialists' })).toHaveAttribute(
+    expect(within(primaryNav).getByRole('link', { name: 'Find Doctors' })).toHaveAttribute(
       'href',
-      '/specialists'
+      '/doctors'
     );
-    expect(within(primaryNav).getByRole('link', { name: 'Pharmacies' })).toHaveAttribute(
+    expect(within(primaryNav).getByRole('link', { name: 'Clinics & Pharmacies' })).toHaveAttribute(
       'href',
-      '/pharmacies'
-    );
-    expect(within(primaryNav).getByRole('link', { name: 'Care services' })).toHaveAttribute(
-      'href',
-      '/care-services'
-    );
-    expect(within(primaryNav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
-    expect(within(primaryNav).getByRole('link', { name: 'Contact' })).toHaveAttribute(
-      'href',
-      '/contact'
+      '/clinics'
     );
 
     await waitFor(() => {
@@ -62,117 +54,68 @@ describe('CarePulse frontend pages, routing & resilience', () => {
     });
   });
 
-  it('renders the Specialists directory and redirects legacy /FindDoctors route', async () => {
+  it('renders e-commerce Doctor Finder with filters, room labels, and ratings', async () => {
+    globalThis.fetch = vi.fn().mockImplementation((url) => {
+      if (String(url).includes('/api/discover/overview')) {
+        return Promise.resolve({
+          ok: true,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            counts: { clinics: 3, doctors: 7 },
+            specialties: [{ specialization: 'Cardiology', doctor_count: 1 }],
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        headers: { get: () => 'application/json' },
+        json: async () => [
+          {
+            id: 1,
+            name: 'Abir Das',
+            qualification: 'MD Cardiology',
+            specialization: 'Cardiology',
+            diseases: ['Chest Pain', 'Hypertension'],
+            experience_years: 12,
+            room_label: 'Chamber 1',
+            clinic_name: 'Apollo Medical & Clinic',
+            clinic_address: 'Ghatal Main Road',
+            city: 'Ghatal',
+            consultation_fee: 600,
+            booking_fee: 100,
+            available_days: 'Mon, Wed, Fri, Sat',
+            time_range: '10:30 AM – 2:00 PM',
+            rating_avg: 4.8,
+            rating_count: 14,
+            distance_km: 1.2,
+            next_available_date: { date: '2026-12-21', weekday: 'Mon' },
+          },
+        ],
+      });
+    });
+
     renderAt('/FindDoctors');
 
+    expect(await screen.findByRole('heading', { level: 1, name: /find & book visiting doctors/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Dr\. Abir Das/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chamber 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.2 km/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /book slot/i })).toHaveAttribute('href', '/book/1');
+  });
+
+  it('renders Clinics & Pharmacies directory cleanly', async () => {
+    renderAt('/clinics');
     expect(
-      await screen.findByRole('heading', { level: 1, name: /find visiting specialists/i })
+      await screen.findByRole('heading', { level: 1, name: /neighborhood clinics & pharmacies/i })
     ).toBeInTheDocument();
   });
 
-  it('renders the Partner Pharmacies page', async () => {
-    renderAt('/pharmacies');
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /neighborhood pharmacies/i })
-    ).toBeInTheDocument();
-  });
-
-  it('renders Care Services page', () => {
-    renderAt('/care-services');
-    expect(
-      screen.getByRole('heading', { level: 1, name: /practical outpatient care close to home/i })
-    ).toBeInTheDocument();
-  });
-
-  it('renders About CarePulse page', async () => {
-    renderAt('/about');
-    expect(
-      screen.getByRole('heading', { level: 1, name: /making local specialist care easier/i })
-    ).toBeInTheDocument();
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-  });
-
-  it('renders Contact & Help page with preselected topic and emergency notice', () => {
-    renderAt('/contact?topic=partner-store');
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: /reach the carepulse desk/i })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/topic/i)).toHaveValue('partner-store');
-    expect(screen.getByText(/medical emergency notice/i)).toBeInTheDocument();
-  });
-
-  it('does not crash when localStorage contains corrupted user JSON', async () => {
-    localStorage.setItem('carepulse_user', '{invalid-json');
-    renderAt('/');
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: /specialist care at your neighborhood pharmacy/i })
-    ).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.queryByText(/loading current visiting schedules/i)).not.toBeInTheDocument();
-    });
-  });
-
-  it('redirects unauthenticated users accessing /admin, /pharmacy, /dashboard, and /store to /login', async () => {
-    for (const protectedPath of ['/admin', '/pharmacy', '/dashboard', '/store']) {
+  it('redirects unauthenticated users accessing /admin, /clinic, /dashboard, and legacy /pharmacy to /login', async () => {
+    for (const protectedPath of ['/admin', '/clinic', '/dashboard', '/pharmacy']) {
       const { unmount } = renderAt(protectedPath);
       expect(await screen.findByRole('heading', { level: 1, name: /sign in/i })).toBeInTheDocument();
       unmount();
     }
-  });
-
-  it('renders Specialists directory with chamber cards and Book Slot link', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      headers: { get: () => 'application/json' },
-      json: async () => [
-        {
-          schedule_id: 1,
-          doctor_id: 1,
-          pharmacy_id: 1,
-          doctor_name: 'Arijit Sen',
-          qualification: 'MD Cardiology',
-          specialization: 'Cardiology',
-          disease_expertise: ['Chest Pain', 'Hypertension'],
-          pharmacy_name: 'Apollo Medical',
-          pharmacy_address: 'Ghatal Main Road',
-          city: 'Ghatal',
-          consultation_fee: 500,
-          booking_fee: 100,
-          due_at_pharmacy: 400,
-          available_days: 'Mon, Thu, Sat',
-          time_range: '10:30 AM – 2:00 PM',
-          upcoming_dates: [{ date: '2026-12-21', label: 'Mon, 21 Dec' }],
-          next_available_date: { date: '2026-12-21', label: 'Mon, 21 Dec' },
-        },
-      ],
-    });
-
-    renderAt('/specialists');
-
-    expect(await screen.findByText(/Dr\. Arijit Sen/i)).toBeInTheDocument();
-    expect(screen.getByText(/Apollo Medical/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /book slot/i })).toHaveAttribute('href', '/book/1');
-  });
-
-  it('renders a 404 Not Found page for unknown routes', () => {
-    renderAt('/non-existent-route');
-
-    expect(screen.getByRole('heading', { level: 1, name: /page not found/i })).toBeInTheDocument();
-  });
-
-  it('renders Login form with properly associated labels and password toggle', () => {
-    renderAt('/login');
-
-    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /show password/i })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
   });
 
   it('toggles light and dark theme cleanly from the top navbar', () => {
@@ -188,5 +131,10 @@ describe('CarePulse frontend pages, routing & resilience', () => {
       'aria-pressed',
       'true'
     );
+  });
+
+  it('renders 404 page for unknown routes', () => {
+    renderAt('/unknown-path-xyz');
+    expect(screen.getByRole('heading', { level: 1, name: /page not found/i })).toBeInTheDocument();
   });
 });

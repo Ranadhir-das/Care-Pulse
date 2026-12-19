@@ -29,16 +29,8 @@ export default function PatientProfile() {
   const bloodId = useId();
   const addrId = useId();
 
-  const completedFields = [
-    form.name,
-    form.phone,
-    form.gender,
-    form.dob,
-    form.blood_group,
-    form.address,
-  ].filter(Boolean).length;
-  const completionPct = Math.round((completedFields / 6) * 100);
-
+  const completedFields = [form.name, form.phone, form.gender, form.dob, form.blood_group, form.address].filter(Boolean).length;
+  const pct = Math.round((completedFields / 6) * 100);
   const initials = (form.name || user?.name || 'PT')
     .split(/\s+/)
     .filter(Boolean)
@@ -53,9 +45,9 @@ export default function PatientProfile() {
     try {
       await api.put('/api/auth/profile', form);
       await refreshUser();
-      toast.success('Your profile has been updated.');
+      toast.success('Profile updated.');
     } catch (err) {
-      toast.error(err.message || 'Could not update profile.');
+      toast.error(err.message || 'Update failed.');
     } finally {
       setSaving(false);
     }
@@ -65,30 +57,21 @@ export default function PatientProfile() {
     <div className="cp-portal-page">
       <header className="cp-page-header">
         <div>
-          <h1>
-            My <span>Profile</span>
-          </h1>
-          <p className="cp-page-subtitle">
-            Keep your personal details up to date for 1-click slot booking and accurate prescriptions.
-          </p>
+          <h1>My <span>Profile</span></h1>
+          <p className="cp-page-subtitle">Keep your phone &amp; health info ready for quick slot booking and WhatsApp prescriptions.</p>
         </div>
       </header>
 
-      <section className="cp-dash-hero" aria-label="Account summary" style={{ maxWidth: '760px' }}>
+      <section className="cp-dash-hero" style={{ maxWidth: '760px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <div
-            className="cp-store-profile__avatar cp-avatar--patient"
-            style={{ inlineSize: '52px', blockSize: '52px', fontSize: '18px' }}
-            aria-hidden="true"
-          >
+          <div className="cp-store-profile__avatar cp-avatar--patient" style={{ inlineSize: '52px', blockSize: '52px', fontSize: '18px' }}>
             {initials}
           </div>
           <div>
             <h2 style={{ margin: '0 0 4px', fontSize: '20px' }}>{form.name || user?.name}</h2>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px', color: 'var(--ink-secondary)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <Mail size={13} aria-hidden="true" />
-                {user?.email}
+                <Mail size={13} aria-hidden="true" /> {user?.email}
               </span>
               {form.blood_group && (
                 <span className="cp-badge cp-badge--danger cp-mono">
@@ -96,7 +79,7 @@ export default function PatientProfile() {
                 </span>
               )}
               <span className="cp-status-chip cp-status-chip--ok">
-                <CheckCircle2 size={12} aria-hidden="true" /> {completionPct}% complete
+                <CheckCircle2 size={12} aria-hidden="true" /> {pct}% complete
               </span>
             </div>
           </div>
@@ -108,44 +91,22 @@ export default function PatientProfile() {
           <div className="cp-field-row">
             <div className="cp-field">
               <label htmlFor={nameId}>Full Name *</label>
-              <input
-                id={nameId}
-                type="text"
-                value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                required
-              />
+              <input id={nameId} value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
             </div>
             <div className="cp-field">
-              <label htmlFor={phoneId}>Phone Number</label>
-              <input
-                id={phoneId}
-                type="tel"
-                placeholder="+91 9876543210"
-                value={form.phone}
-                onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-              />
+              <label htmlFor={phoneId}>Phone / WhatsApp</label>
+              <input id={phoneId} type="tel" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             </div>
           </div>
 
           <div className="cp-field-row">
             <div className="cp-field">
               <label htmlFor={dobId}>Date of Birth</label>
-              <input
-                id={dobId}
-                type="date"
-                max={new Date().toISOString().split('T')[0]}
-                value={form.dob}
-                onChange={(e) => setForm((p) => ({ ...p, dob: e.target.value }))}
-              />
+              <input id={dobId} type="date" max={new Date().toISOString().split('T')[0]} value={form.dob} onChange={(e) => setForm((p) => ({ ...p, dob: e.target.value }))} />
             </div>
             <div className="cp-field">
               <label htmlFor={genderId}>Gender</label>
-              <select
-                id={genderId}
-                value={form.gender}
-                onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}
-              >
+              <select id={genderId} value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
@@ -156,26 +117,15 @@ export default function PatientProfile() {
           <div className="cp-field-row">
             <div className="cp-field">
               <label htmlFor={bloodId}>Blood Group</label>
-              <select
-                id={bloodId}
-                value={form.blood_group}
-                onChange={(e) => setForm((p) => ({ ...p, blood_group: e.target.value }))}
-              >
+              <select id={bloodId} value={form.blood_group} onChange={(e) => setForm((p) => ({ ...p, blood_group: e.target.value }))}>
                 {BLOOD_GROUPS.map((bg) => (
-                  <option key={bg || 'none'} value={bg}>
-                    {bg || 'Select Blood Group'}
-                  </option>
+                  <option key={bg || 'none'} value={bg}>{bg || 'Select Blood Group'}</option>
                 ))}
               </select>
             </div>
             <div className="cp-field">
               <label htmlFor={addrId}>Home Address</label>
-              <input
-                id={addrId}
-                placeholder="Town, Street, Pincode"
-                value={form.address}
-                onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-              />
+              <input id={addrId} value={form.address} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
             </div>
           </div>
 

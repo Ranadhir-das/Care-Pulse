@@ -7,9 +7,9 @@ import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS = [
-  { label: 'Specialists', path: '/specialists' },
-  { label: 'Pharmacies', path: '/pharmacies' },
-  { label: 'Care services', path: '/care-services' },
+  { label: 'Find Doctors', path: '/doctors' },
+  { label: 'Clinics & Pharmacies', path: '/clinics' },
+  { label: 'Care Services', path: '/care-services' },
   { label: 'About', path: '/about' },
   { label: 'Contact', path: '/contact' },
 ];
@@ -31,19 +31,19 @@ export default function Navbar() {
   };
 
   const portalPath =
-    user?.role === 'super_admin'
+    user?.role === 'admin'
       ? '/admin'
-      : user?.role === 'pharmacy'
-        ? '/pharmacy'
-        : user?.role === 'user'
+      : user?.role === 'clinic'
+        ? '/clinic'
+        : user?.role === 'patient'
           ? '/dashboard'
           : null;
   const portalLabel =
-    user?.role === 'super_admin'
-      ? 'Super Admin'
-      : user?.role === 'pharmacy'
-        ? 'Pharmacy Portal'
-        : user?.role === 'user'
+    user?.role === 'admin'
+      ? 'Admin Portal'
+      : user?.role === 'clinic'
+        ? 'Clinic Portal'
+        : user?.role === 'patient'
           ? 'My Dashboard'
           : null;
 
@@ -122,11 +122,11 @@ export default function Navbar() {
                   Sign in
                 </Link>
                 <Link
-                  to="/specialists"
+                  to="/doctors"
                   className="cp-btn cp-btn--primary cp-btn--sm"
                   onClick={closeMenu}
                 >
-                  Find a specialist
+                  Book a Doctor
                 </Link>
               </>
             )}

@@ -4,30 +4,34 @@ import { api } from '../../api/client';
 import PortalShell from '../shared/PortalShell';
 
 const ROUTE_TITLES = {
-  '/dashboard': 'Dashboard & Bookings',
+  '/dashboard': 'Health Dashboard & Follow-Ups',
   '/dashboard/prescriptions': 'My Prescriptions (PDF)',
   '/dashboard/profile': 'My Profile',
 };
 
 export default function PatientLayout() {
-  const [counts, setCounts] = useState({ upcoming: 0, prescriptions: 0 });
+  const [counts, setCounts] = useState({ upcoming: 0, prescriptions: 0, followUps: 0 });
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([api.get('/api/bookings/my'), api.get('/api/prescriptions/my')]).then(
-      ([bRes, rxRes]) => {
-        if (!active) return;
-        const upcoming =
-          bRes.status === 'fulfilled' && Array.isArray(bRes.value)
-            ? bRes.value.filter((b) =>
-                ['confirmed', 'checked_in', 'in_consultation', 'pending_payment'].includes(b.status)
-              ).length
-            : 0;
-        const prescriptions =
-          rxRes.status === 'fulfilled' && Array.isArray(rxRes.value) ? rxRes.value.length : 0;
-        setCounts({ upcoming, prescriptions });
-      }
-    );
+    Promise.allSettled([
+      api.get('/api/appointments/my'),
+      api.get('/api/patient/prescriptions'),
+      api.get('/api/patient/follow-ups'),
+    ]).then(([bRes, rxRes, fuRes]) => {
+      if (!active) return;
+      const upcoming =
+        bRes.status === 'fulfilled' && Array.isArray(bRes.value)
+          ? bRes.value.filter((b) => ['confirmed', 'checked_in'].includes(b.status)).length
+          : 0;
+      const prescriptions =
+        rxRes.status === 'fulfilled' && Array.isArray(rxRes.value) ? rxRes.value.length : 0;
+      const followUps =
+        fuRes.status === 'fulfilled' && Array.isArray(fuRes.value)
+          ? fuRes.value.filter((f) => f.status === 'upcoming').length
+          : 0;
+      setCounts({ upcoming, prescriptions, followUps });
+    });
     return () => {
       active = false;
     };
@@ -41,7 +45,7 @@ export default function PatientLayout() {
           name: 'Dashboard',
           path: '/dashboard',
           icon: CalendarCheck,
-          badge: counts.upcoming,
+          badge: counts.upcoming + counts.followUps,
         },
         {
           name: 'Prescriptions',
@@ -61,12 +65,12 @@ export default function PatientLayout() {
     <PortalShell
       portalTone="patient"
       roleLabel="Patient"
-      brandSubtitle="Patient Health Hub"
+      brandSubtitle="Health Hub"
       homePath="/dashboard"
       routeTitles={ROUTE_TITLES}
       sections={sections}
-      primaryCta={{ label: 'Find & Book Doctor', path: '/specialists', icon: Search }}
-      topBarAction={{ label: 'Book Slot', path: '/specialists', icon: Search }}
+      primaryCta={{ label: 'Find & Book Doctor', path: '/doctors', icon: Search }}
+      topBarAction={{ label: 'Find Doctor', path: '/doctors', icon: Search }}
       logoutMessage="Signed out of your patient account."
     />
   );
