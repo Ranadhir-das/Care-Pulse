@@ -80,7 +80,13 @@ export default function LocationMapPicker({
     mapRef.current = map;
     markerRef.current = marker;
 
+    // Ensure Leaflet tiles size cleanly when mounted inside a <dialog> modal
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 120);
+
     return () => {
+      clearTimeout(timer);
       map.remove();
       mapRef.current = null;
       markerRef.current = null;

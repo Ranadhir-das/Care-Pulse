@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
-import { Plus, Pencil, Trash2, Search, Clock, Star, X, CalendarPlus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, Pencil, Trash2, Search, Clock, Star, CalendarPlus } from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ConfirmDialog from '../shared/ConfirmDialog';
+import FormModal from '../shared/FormModal';
 
 const WEEKDAYS = [
   { id: 1, short: 'Mon' },
@@ -37,10 +39,18 @@ const EMPTY_FORM = {
 export default function ClinicDoctors() {
   useDocumentTitle('Doctors & Chambers');
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState('');
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(() => searchParams.get('add') === '1');
+
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setShowForm(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [newLeaveDate, setNewLeaveDate] = useState({ date: '', is_cancelled: true, note: '' });
@@ -58,7 +68,6 @@ export default function ClinicDoctors() {
       const data = await api.get('/api/clinic/doctors');
       const list = Array.isArray(data) ? data : [];
       setDoctors(list);
-      if (list.length === 0) setShowForm(true);
     } catch (err) {
       toast.error(err.message || 'Failed to load doctors.');
     } finally {
@@ -124,7 +133,6 @@ export default function ClinicDoctors() {
       is_active: doc.is_active ?? true,
     });
     setShowForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const closeForm = () => {
@@ -210,250 +218,254 @@ export default function ClinicDoctors() {
         </div>
         <button
           type="button"
-          className={`cp-btn cp-btn--sm ${showForm ? 'cp-btn--secondary' : 'cp-btn--primary'}`}
-          onClick={showForm ? closeForm : () => { setEditingId(null); setForm(EMPTY_FORM); setShowForm(true); }}
+          className="cp-btn cp-btn--primary cp-btn--sm"
+          onClick={() => {
+            setEditingId(null);
+            setForm(EMPTY_FORM);
+            setShowForm(true);
+          }}
         >
-          {showForm ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-          <span>{showForm ? 'Close Form' : 'Add Visiting Doctor'}</span>
+          <Plus size={15} aria-hidden="true" />
+          <span>Add Visiting Doctor</span>
         </button>
       </header>
 
-      {showForm && (
-        <section className="cp-card cp-drawer-form-card">
-          <div className="cp-card__header">
-            <h2>{editingId ? `Editing Dr. ${form.name}` : 'Add Visiting Doctor & Chamber Schedule'}</h2>
-            <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={closeForm}>
-              Cancel
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '16px' }}>
-            <div className="cp-inline-form">
-              <div className="cp-field">
-                <label htmlFor="cd-name">Doctor Name *</label>
-                <input
-                  id="cd-name"
-                  placeholder="e.g. Priya Banerjee"
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-spec">Specialization *</label>
-                <input
-                  id="cd-spec"
-                  placeholder="e.g. Pediatrics"
-                  value={form.specialization}
-                  onChange={(e) => setForm((p) => ({ ...p, specialization: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-room">Chamber / Room Label *</label>
-                <input
-                  id="cd-room"
-                  placeholder="e.g. Chamber 2 (for same-time docs)"
-                  value={form.room_label}
-                  onChange={(e) => setForm((p) => ({ ...p, room_label: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-qual">Qualification</label>
-                <input
-                  id="cd-qual"
-                  value={form.qualification}
-                  onChange={(e) => setForm((p) => ({ ...p, qualification: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="cp-inline-form">
-              <div className="cp-field">
-                <label htmlFor="cd-reg">Reg. No</label>
-                <input
-                  id="cd-reg"
-                  placeholder="WBMC-51904"
-                  value={form.registration_no}
-                  onChange={(e) => setForm((p) => ({ ...p, registration_no: e.target.value }))}
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-exp">Experience (Years)</label>
-                <input
-                  id="cd-exp"
-                  type="number"
-                  min="0"
-                  max="70"
-                  value={form.experience_years}
-                  onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-fee">Consultation Fee (₹) *</label>
-                <input
-                  id="cd-fee"
-                  type="number"
-                  min="0"
-                  value={form.consultation_fee}
-                  onChange={(e) => setForm((p) => ({ ...p, consultation_fee: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cd-bfee">Online Booking Fee (₹) *</label>
-                <input
-                  id="cd-bfee"
-                  type="number"
-                  min="0"
-                  max={form.consultation_fee}
-                  value={form.booking_fee}
-                  onChange={(e) => setForm((p) => ({ ...p, booking_fee: e.target.value }))}
-                  required
-                />
-              </div>
-            </div>
-
+      <FormModal
+        open={showForm}
+        title={editingId ? `Edit Dr. ${form.name}` : 'Add Visiting Doctor & Chamber'}
+        subtitle="Configure chamber room label, fees, diseases treated, weekdays, and slot timing."
+        onClose={closeForm}
+      >
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '16px' }}>
+          <div className="cp-inline-form">
             <div className="cp-field">
-              <label htmlFor="cd-dis">Diseases / Symptoms Treated (comma separated) *</label>
+              <label htmlFor="cd-name">Doctor Name *</label>
               <input
-                id="cd-dis"
-                placeholder="Child Fever, Cough & Cold, Vaccination, Ear Infection"
-                value={form.diseases}
-                onChange={(e) => setForm((p) => ({ ...p, diseases: e.target.value }))}
+                id="cd-name"
+                autoFocus
+                placeholder="e.g. Priya Banerjee"
+                value={form.name}
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
               />
             </div>
+            <div className="cp-field">
+              <label htmlFor="cd-spec">Specialization *</label>
+              <input
+                id="cd-spec"
+                placeholder="e.g. Pediatrics"
+                value={form.specialization}
+                onChange={(e) => setForm((p) => ({ ...p, specialization: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cd-room">Chamber / Room Label *</label>
+              <input
+                id="cd-room"
+                placeholder="e.g. Chamber 2 (for same-time docs)"
+                value={form.room_label}
+                onChange={(e) => setForm((p) => ({ ...p, room_label: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cd-qual">Qualification</label>
+              <input
+                id="cd-qual"
+                value={form.qualification}
+                onChange={(e) => setForm((p) => ({ ...p, qualification: e.target.value }))}
+              />
+            </div>
+          </div>
 
-            <div className="cp-schedule-builder">
-              <div>
-                <span style={{ display: 'block', fontSize: '13.5px', fontWeight: 600, marginBottom: '8px' }}>
-                  Weekly Visiting Days *
-                </span>
-                <div className="cp-weekday-pills" role="group" aria-label="Visiting weekdays">
-                  {WEEKDAYS.map((w) => (
-                    <button
-                      key={w.id}
-                      type="button"
-                      className={`cp-chip ${form.weekdays.includes(w.id) ? 'cp-chip--active' : ''}`}
-                      aria-pressed={form.weekdays.includes(w.id)}
-                      onClick={() => toggleDay(w.id)}
-                    >
-                      {w.short}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="cp-inline-form">
+            <div className="cp-field">
+              <label htmlFor="cd-reg">Reg. No</label>
+              <input
+                id="cd-reg"
+                placeholder="WBMC-51904"
+                value={form.registration_no}
+                onChange={(e) => setForm((p) => ({ ...p, registration_no: e.target.value }))}
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cd-exp">Experience (Years)</label>
+              <input
+                id="cd-exp"
+                type="number"
+                min="0"
+                max="70"
+                value={form.experience_years}
+                onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cd-fee">Consultation Fee (₹) *</label>
+              <input
+                id="cd-fee"
+                type="number"
+                min="0"
+                value={form.consultation_fee}
+                onChange={(e) => setForm((p) => ({ ...p, consultation_fee: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cd-bfee">Online Booking Fee (₹) *</label>
+              <input
+                id="cd-bfee"
+                type="number"
+                min="0"
+                max={form.consultation_fee}
+                value={form.booking_fee}
+                onChange={(e) => setForm((p) => ({ ...p, booking_fee: e.target.value }))}
+                required
+              />
+            </div>
+          </div>
 
-              <div className="cp-inline-form">
-                <div className="cp-field">
-                  <label htmlFor="cd-st">Start Time *</label>
-                  <input
-                    id="cd-st"
-                    type="time"
-                    value={form.start_time}
-                    onChange={(e) => setForm((p) => ({ ...p, start_time: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div className="cp-field">
-                  <label htmlFor="cd-et">End Time *</label>
-                  <input
-                    id="cd-et"
-                    type="time"
-                    value={form.end_time}
-                    onChange={(e) => setForm((p) => ({ ...p, end_time: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div className="cp-field">
-                  <label htmlFor="cd-dur">Slot Duration</label>
-                  <select
-                    id="cd-dur"
-                    value={form.slot_duration_mins}
-                    onChange={(e) => setForm((p) => ({ ...p, slot_duration_mins: Number(e.target.value) }))}
+          <div className="cp-field">
+            <label htmlFor="cd-dis">Diseases / Symptoms Treated (comma separated) *</label>
+            <input
+              id="cd-dis"
+              placeholder="Child Fever, Cough & Cold, Vaccination, Ear Infection"
+              value={form.diseases}
+              onChange={(e) => setForm((p) => ({ ...p, diseases: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div className="cp-schedule-builder">
+            <div>
+              <span style={{ display: 'block', fontSize: '13.5px', fontWeight: 600, marginBottom: '8px' }}>
+                Weekly Visiting Days *
+              </span>
+              <div className="cp-weekday-pills" role="group" aria-label="Visiting weekdays">
+                {WEEKDAYS.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    className={`cp-chip ${form.weekdays.includes(w.id) ? 'cp-chip--active' : ''}`}
+                    aria-pressed={form.weekdays.includes(w.id)}
+                    onClick={() => toggleDay(w.id)}
                   >
-                    <option value={10}>10 mins</option>
-                    <option value={15}>15 mins</option>
-                    <option value={20}>20 mins</option>
-                    <option value={30}>30 mins</option>
-                  </select>
-                </div>
-                <div className="cp-field">
-                  <label htmlFor="cd-max">Max Patients / Day</label>
-                  <input
-                    id="cd-max"
-                    type="number"
-                    min="1"
-                    max="200"
-                    value={form.max_patients}
-                    onChange={(e) => setForm((p) => ({ ...p, max_patients: e.target.value }))}
-                  />
-                </div>
+                    {w.short}
+                  </button>
+                ))}
               </div>
-
-              <div className="cp-specific-date-bar">
-                <div className="cp-field" style={{ flex: '1 1 150px' }}>
-                  <label htmlFor="cd-ld">Extra Visit / Leave Date (Optional)</label>
-                  <input
-                    id="cd-ld"
-                    type="date"
-                    value={newLeaveDate.date}
-                    onChange={(e) => setNewLeaveDate((p) => ({ ...p, date: e.target.value }))}
-                  />
-                </div>
-                <div className="cp-field" style={{ flex: '1 1 140px' }}>
-                  <label htmlFor="cd-lt">Type</label>
-                  <select
-                    id="cd-lt"
-                    value={newLeaveDate.is_cancelled ? 'leave' : 'extra'}
-                    onChange={(e) =>
-                      setNewLeaveDate((p) => ({ ...p, is_cancelled: e.target.value === 'leave' }))
-                    }
-                  >
-                    <option value="leave">Doctor Leave (Closed)</option>
-                    <option value="extra">Special Extra Visit</option>
-                  </select>
-                </div>
-                <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={addSpecificDate}>
-                  <CalendarPlus size={14} aria-hidden="true" />
-                  <span>Add Date Rule</span>
-                </button>
-              </div>
-
-              {form.specific_dates.length > 0 && (
-                <div className="cp-tag-list">
-                  {form.specific_dates.map((sd) => (
-                    <span key={sd.date} className="cp-tag cp-mono">
-                      {sd.date} ({sd.is_cancelled ? 'Closed' : 'Extra'})
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm((p) => ({
-                            ...p,
-                            specific_dates: p.specific_dates.filter((x) => x.date !== sd.date),
-                          }))
-                        }
-                        style={{ background: 'none', border: 'none', marginLeft: '4px', cursor: 'pointer', color: 'inherit' }}
-                        aria-label={`Remove ${sd.date}`}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button type="submit" className="cp-btn cp-btn--primary cp-btn--sm" disabled={saving}>
-                <span>{saving ? 'Saving…' : editingId ? 'Update Doctor' : 'Publish Doctor'}</span>
+            <div className="cp-inline-form">
+              <div className="cp-field">
+                <label htmlFor="cd-st">Start Time *</label>
+                <input
+                  id="cd-st"
+                  type="time"
+                  value={form.start_time}
+                  onChange={(e) => setForm((p) => ({ ...p, start_time: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="cp-field">
+                <label htmlFor="cd-et">End Time *</label>
+                <input
+                  id="cd-et"
+                  type="time"
+                  value={form.end_time}
+                  onChange={(e) => setForm((p) => ({ ...p, end_time: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="cp-field">
+                <label htmlFor="cd-dur">Slot Duration</label>
+                <select
+                  id="cd-dur"
+                  value={form.slot_duration_mins}
+                  onChange={(e) => setForm((p) => ({ ...p, slot_duration_mins: Number(e.target.value) }))}
+                >
+                  <option value={10}>10 mins</option>
+                  <option value={15}>15 mins</option>
+                  <option value={20}>20 mins</option>
+                  <option value={30}>30 mins</option>
+                </select>
+              </div>
+              <div className="cp-field">
+                <label htmlFor="cd-max">Max Patients / Day</label>
+                <input
+                  id="cd-max"
+                  type="number"
+                  min="1"
+                  max="200"
+                  value={form.max_patients}
+                  onChange={(e) => setForm((p) => ({ ...p, max_patients: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="cp-specific-date-bar">
+              <div className="cp-field" style={{ flex: '1 1 150px' }}>
+                <label htmlFor="cd-ld">Extra Visit / Leave Date (Optional)</label>
+                <input
+                  id="cd-ld"
+                  type="date"
+                  value={newLeaveDate.date}
+                  onChange={(e) => setNewLeaveDate((p) => ({ ...p, date: e.target.value }))}
+                />
+              </div>
+              <div className="cp-field" style={{ flex: '1 1 140px' }}>
+                <label htmlFor="cd-lt">Type</label>
+                <select
+                  id="cd-lt"
+                  value={newLeaveDate.is_cancelled ? 'leave' : 'extra'}
+                  onChange={(e) =>
+                    setNewLeaveDate((p) => ({ ...p, is_cancelled: e.target.value === 'leave' }))
+                  }
+                >
+                  <option value="leave">Doctor Leave (Closed)</option>
+                  <option value="extra">Special Extra Visit</option>
+                </select>
+              </div>
+              <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={addSpecificDate}>
+                <CalendarPlus size={14} aria-hidden="true" />
+                <span>Add Date Rule</span>
               </button>
             </div>
-          </form>
-        </section>
-      )}
+
+            {form.specific_dates.length > 0 && (
+              <div className="cp-tag-list">
+                {form.specific_dates.map((sd) => (
+                  <span key={sd.date} className="cp-tag cp-mono">
+                    {sd.date} ({sd.is_cancelled ? 'Closed' : 'Extra'})
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({
+                          ...p,
+                          specific_dates: p.specific_dates.filter((x) => x.date !== sd.date),
+                        }))
+                      }
+                      style={{ background: 'none', border: 'none', marginLeft: '4px', cursor: 'pointer', color: 'inherit' }}
+                      aria-label={`Remove ${sd.date}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', paddingTop: '6px' }}>
+            <button type="button" className="cp-btn cp-btn--secondary cp-btn--sm" onClick={closeForm}>
+              Cancel
+            </button>
+            <button type="submit" className="cp-btn cp-btn--primary cp-btn--sm" disabled={saving}>
+              <span>{saving ? 'Saving…' : editingId ? 'Update Doctor' : 'Publish Doctor'}</span>
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       <div className="cp-toolbar-card">
         <div className="cp-search-inline cp-toolbar-search">

@@ -135,7 +135,7 @@ export default function ClinicDashboard() {
         </div>
 
         <div className="cp-dash-hero__actions">
-          <Link to="/clinic/doctors" className="cp-btn cp-btn--primary cp-btn--sm">
+          <Link to="/clinic/doctors?add=1" className="cp-btn cp-btn--primary cp-btn--sm">
             <Plus size={15} aria-hidden="true" />
             <span>Add Doctor</span>
           </Link>

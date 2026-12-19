@@ -131,7 +131,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="cp-dash-hero__actions">
-          <Link to="/admin/clinics" className="cp-btn cp-btn--primary cp-btn--sm">
+          <Link to="/admin/clinics?add=1" className="cp-btn cp-btn--primary cp-btn--sm">
             <Plus size={15} aria-hidden="true" />
             <span>Add Clinic / Pharmacy</span>
           </Link>
@@ -227,11 +227,11 @@ export default function AdminDashboard() {
               <h2>Quick Shortcuts</h2>
             </div>
             <div className="cp-shortcut-grid">
-              <Link to="/admin/clinics" className="cp-shortcut-tile">
+              <Link to="/admin/clinics?add=1" className="cp-shortcut-tile">
                 <Building2 size={17} aria-hidden="true" />
                 <span>Add Clinic</span>
               </Link>
-              <Link to="/admin/doctors" className="cp-shortcut-tile">
+              <Link to="/admin/doctors?add=1" className="cp-shortcut-tile">
                 <Stethoscope size={17} aria-hidden="true" />
                 <span>Add Doctor</span>
               </Link>

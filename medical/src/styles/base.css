@@ -508,18 +508,57 @@ a {
 
 /* Native modal dialog */
 .cp-dialog {
-  border: 1px solid #dbeafe;
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   padding: 0;
-  inline-size: min(480px, calc(100vw - 32px));
+  inline-size: min(500px, calc(100vw - 28px));
+  max-block-size: min(90dvh, 840px);
   box-shadow: var(--shadow-lg);
   background: var(--surface);
   color: var(--ink);
+  overflow: hidden;
+}
+
+.cp-dialog:modal {
+  overscroll-behavior: contain;
 }
 
 .cp-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(3px);
+  background: rgba(9, 17, 31, 0.56);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.cp-dialog--form[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.cp-dialog__shell {
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(90dvh, 840px);
+  min-block-size: 0;
+}
+
+.cp-dialog__sticky-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  background: var(--grad-soft-card);
+  border-block-end: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.cp-dialog__scroll-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
 }
 
 .cp-dialog__body {

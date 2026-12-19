@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
-import { Plus, Trash2, Search, MapPin, Phone, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, Trash2, Search, MapPin, Phone } from 'lucide-react';
 import { api } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import LocationMapPicker from '../shared/LocationMapPicker';
 import ConfirmDialog from '../shared/ConfirmDialog';
+import FormModal from '../shared/FormModal';
 
 const EMPTY_CLINIC = {
   name: '',
@@ -25,11 +27,19 @@ const EMPTY_CLINIC = {
 export default function AdminClinics() {
   useDocumentTitle('Clinics & Pharmacies');
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [clinics, setClinics] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(() => searchParams.get('add') === '1');
+
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setShowForm(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [form, setForm] = useState(EMPTY_CLINIC);
   const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -131,155 +141,156 @@ export default function AdminClinics() {
         </div>
         <button
           type="button"
-          className={`cp-btn cp-btn--sm ${showForm ? 'cp-btn--secondary' : 'cp-btn--primary'}`}
-          onClick={() => setShowForm((v) => !v)}
+          className="cp-btn cp-btn--primary cp-btn--sm"
+          onClick={() => setShowForm(true)}
         >
-          {showForm ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-          <span>{showForm ? 'Close Form' : 'Add Clinic / Pharmacy'}</span>
+          <Plus size={15} aria-hidden="true" />
+          <span>Add Clinic / Pharmacy</span>
         </button>
       </header>
 
-      {showForm && (
-        <section className="cp-card cp-drawer-form-card" aria-label="Create clinic and login">
-          <div className="cp-card__header">
-            <h2>New Clinic / Pharmacy (Creates Login Automatically)</h2>
-          </div>
-          <form onSubmit={handleCreate} style={{ display: 'grid', gap: '16px' }}>
-            <div className="cp-inline-form">
-              <div className="cp-field">
-                <label htmlFor="cl-name">Clinic / Pharmacy Name *</label>
-                <input
-                  id="cl-name"
-                  placeholder="e.g. Apollo Medical & Clinic"
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-type">Facility Type</label>
-                <select
-                  id="cl-type"
-                  value={form.clinic_type}
-                  onChange={(e) => setForm((p) => ({ ...p, clinic_type: e.target.value }))}
-                >
-                  <option value="pharmacy">Pharmacy + Doctor Chamber</option>
-                  <option value="clinic">Medical Clinic</option>
-                  <option value="polyclinic">Multi-Specialty Polyclinic</option>
-                </select>
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-phone">Phone / WhatsApp *</label>
-                <input
-                  id="cl-phone"
-                  type="tel"
-                  placeholder="+91 9876543210"
-                  value={form.phone}
-                  onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-lic">Drug / Clinic License No</label>
-                <input
-                  id="cl-lic"
-                  placeholder="e.g. WB-GHT-2026-045"
-                  value={form.license_no}
-                  onChange={(e) => setForm((p) => ({ ...p, license_no: e.target.value }))}
-                />
-              </div>
+      <FormModal
+        open={showForm}
+        title="Add New Clinic / Pharmacy"
+        subtitle="Creates the clinic profile, GPS pin, and clinic portal login in one step."
+        onClose={() => setShowForm(false)}
+      >
+        <form onSubmit={handleCreate} style={{ display: 'grid', gap: '16px' }}>
+          <div className="cp-inline-form">
+            <div className="cp-field">
+              <label htmlFor="cl-name">Clinic / Pharmacy Name *</label>
+              <input
+                id="cl-name"
+                autoFocus
+                placeholder="e.g. Apollo Medical & Clinic"
+                value={form.name}
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                required
+              />
             </div>
-
-            <div className="cp-inline-form">
-              <div className="cp-field">
-                <label htmlFor="cl-email">Clinic Login Email *</label>
-                <input
-                  id="cl-email"
-                  type="email"
-                  placeholder="clinic@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-pass">Login Password (min 8 chars) *</label>
-                <input
-                  id="cl-pass"
-                  type="password"
-                  minLength={8}
-                  placeholder="Min 8 characters"
-                  value={form.password}
-                  onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-hours">Opening Hours</label>
-                <input
-                  id="cl-hours"
-                  placeholder="08:30 AM - 09:30 PM"
-                  value={form.opening_hours}
-                  onChange={(e) => setForm((p) => ({ ...p, opening_hours: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="cp-inline-form">
-              <div className="cp-field">
-                <label htmlFor="cl-addr">Full Address *</label>
-                <input
-                  id="cl-addr"
-                  placeholder="Street, Landmark"
-                  value={form.address}
-                  onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-city">City / Town</label>
-                <input
-                  id="cl-city"
-                  placeholder="Ghatal"
-                  value={form.city}
-                  onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-                />
-              </div>
-              <div className="cp-field">
-                <label htmlFor="cl-pin">Pincode</label>
-                <input
-                  id="cl-pin"
-                  placeholder="721212"
-                  value={form.pincode}
-                  onChange={(e) => setForm((p) => ({ ...p, pincode: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <LocationMapPicker
-              latitude={form.latitude}
-              longitude={form.longitude}
-              onChange={({ latitude, longitude }) => setForm((p) => ({ ...p, latitude, longitude }))}
-              height="210px"
-              label={form.name || 'New Clinic Location'}
-            />
-
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button type="submit" className="cp-btn cp-btn--primary cp-btn--sm" disabled={saving}>
-                <Plus size={15} aria-hidden="true" />
-                <span>{saving ? 'Creating…' : 'Create Clinic & Login'}</span>
-              </button>
-              <button
-                type="button"
-                className="cp-btn cp-btn--secondary cp-btn--sm"
-                onClick={() => setShowForm(false)}
+            <div className="cp-field">
+              <label htmlFor="cl-type">Facility Type</label>
+              <select
+                id="cl-type"
+                value={form.clinic_type}
+                onChange={(e) => setForm((p) => ({ ...p, clinic_type: e.target.value }))}
               >
-                Cancel
-              </button>
+                <option value="pharmacy">Pharmacy + Doctor Chamber</option>
+                <option value="clinic">Medical Clinic</option>
+                <option value="polyclinic">Multi-Specialty Polyclinic</option>
+              </select>
             </div>
-          </form>
-        </section>
-      )}
+            <div className="cp-field">
+              <label htmlFor="cl-phone">Phone / WhatsApp *</label>
+              <input
+                id="cl-phone"
+                type="tel"
+                placeholder="+91 9876543210"
+                value={form.phone}
+                onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cl-lic">Drug / Clinic License No</label>
+              <input
+                id="cl-lic"
+                placeholder="e.g. WB-GHT-2026-045"
+                value={form.license_no}
+                onChange={(e) => setForm((p) => ({ ...p, license_no: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="cp-inline-form">
+            <div className="cp-field">
+              <label htmlFor="cl-email">Clinic Login Email *</label>
+              <input
+                id="cl-email"
+                type="email"
+                placeholder="clinic@example.com"
+                value={form.email}
+                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cl-pass">Login Password (min 8 chars) *</label>
+              <input
+                id="cl-pass"
+                type="password"
+                minLength={8}
+                placeholder="Min 8 characters"
+                value={form.password}
+                onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cl-hours">Opening Hours</label>
+              <input
+                id="cl-hours"
+                placeholder="08:30 AM - 09:30 PM"
+                value={form.opening_hours}
+                onChange={(e) => setForm((p) => ({ ...p, opening_hours: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="cp-inline-form">
+            <div className="cp-field">
+              <label htmlFor="cl-addr">Full Address *</label>
+              <input
+                id="cl-addr"
+                placeholder="Street, Landmark"
+                value={form.address}
+                onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cl-city">City / Town</label>
+              <input
+                id="cl-city"
+                placeholder="Ghatal"
+                value={form.city}
+                onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+              />
+            </div>
+            <div className="cp-field">
+              <label htmlFor="cl-pin">Pincode</label>
+              <input
+                id="cl-pin"
+                placeholder="721212"
+                value={form.pincode}
+                onChange={(e) => setForm((p) => ({ ...p, pincode: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <LocationMapPicker
+            latitude={form.latitude}
+            longitude={form.longitude}
+            onChange={(latitude, longitude) => setForm((p) => ({ ...p, latitude, longitude }))}
+            height="210px"
+            label={form.name || 'New Clinic Location'}
+          />
+
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', paddingTop: '6px' }}>
+            <button
+              type="button"
+              className="cp-btn cp-btn--secondary cp-btn--sm"
+              onClick={() => setShowForm(false)}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="cp-btn cp-btn--primary cp-btn--sm" disabled={saving}>
+              <Plus size={15} aria-hidden="true" />
+              <span>{saving ? 'Creating…' : 'Create Clinic & Login'}</span>
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       <div className="cp-toolbar-card">
         <div className="cp-search-inline cp-toolbar-search">

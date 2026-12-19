@@ -137,7 +137,7 @@ export default function ClinicSettings() {
           <LocationMapPicker
             latitude={form.latitude}
             longitude={form.longitude}
-            onChange={({ latitude, longitude }) => setForm((p) => ({ ...p, latitude, longitude }))}
+            onChange={(latitude, longitude) => setForm((p) => ({ ...p, latitude, longitude }))}
             height="260px"
             label={form.name || 'Clinic Location'}
           />

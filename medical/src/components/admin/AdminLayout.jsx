@@ -77,7 +77,7 @@ export default function AdminLayout() {
       homePath="/admin"
       routeTitles={ROUTE_TITLES}
       sections={sections}
-      topBarAction={{ label: 'Add Clinic', path: '/admin/clinics', icon: Plus }}
+      topBarAction={{ label: 'Add Clinic', path: '/admin/clinics?add=1', icon: Plus }}
       logoutMessage="Signed out of Admin Portal."
     />
   );
