@@ -183,7 +183,13 @@ export default function PatientPrescriptions() {
                 </div>
 
                 {meds.length > 0 && (
-                  <div className="cp-table-wrapper" style={{ marginBottom: '12px' }}>
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`Prescribed medicines for ${rx.rx_number}`}
+                    className="cp-table-wrapper"
+                    style={{ marginBottom: '12px' }}
+                  >
                     <table className="cp-table">
                       <thead>
                         <tr>

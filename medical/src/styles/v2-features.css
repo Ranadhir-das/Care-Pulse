@@ -1553,22 +1553,14 @@ a.cp-kpi-card:hover {
   color: var(--primary-ink);
 }
 
-[data-theme='dark'] .cp-table-wrapper {
-  background: var(--surface);
-  border-color: var(--border-subtle);
+[data-theme='dark'] .cp-table thead th {
+  background-color: #132138;
+  color: var(--ink-secondary);
+  border-block-end-color: var(--border);
 }
 
-[data-theme='dark'] .cp-table thead {
-  background: var(--surface-subtle);
-  border-block-end-color: var(--border-subtle);
-}
-
-[data-theme='dark'] .cp-table tbody tr {
-  border-block-end-color: var(--border-subtle);
-}
-
-[data-theme='dark'] .cp-table tbody tr:hover {
-  background: var(--raised);
+[data-theme='dark'] .cp-table tbody tr:hover td {
+  background-color: var(--raised);
 }
 
 [data-theme='dark'] .cp-tag,

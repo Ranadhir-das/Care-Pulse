@@ -425,54 +425,84 @@ a {
   }
 }
 
-/* Responsive accessible data tables */
+/* Responsive accessible data tables — exact header/cell alignment & scrollable rows */
 .cp-table-wrapper {
-  overflow-x: auto;
+  position: relative;
+  overflow: auto;
   max-inline-size: 100%;
+  max-block-size: min(560px, 65dvh);
   background: var(--surface);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .cp-table {
   inline-size: 100%;
-  min-inline-size: 560px;
+  min-inline-size: 760px;
   border-collapse: separate;
   border-spacing: 0;
+  table-layout: auto;
   text-align: start;
+}
+
+.cp-card .cp-table,
+.cp-dialog .cp-table {
+  min-inline-size: 560px;
+}
+
+/* Explicit start alignment & matching padding on BOTH th and td (overrides browser UA centered th) */
+.cp-table th,
+.cp-table td {
+  text-align: start;
+  vertical-align: middle;
+  padding: 13px 16px;
+  box-sizing: border-box;
+}
+
+.cp-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
 }
 
 .cp-table thead th {
   position: sticky;
   inset-block-start: 0;
-  z-index: 1;
-  background-color: #f1f5f9;
+  z-index: 3;
+  background-color: var(--surface-subtle);
   color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 13px 16px;
-  border-block-end: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--border);
+  box-shadow: 0 1px 0 var(--border);
 }
 
 .cp-table tbody td {
-  padding: 14px 16px;
-  border-block-end: 1px solid #f1f5f9;
-  font-size: 14px;
-  vertical-align: middle;
+  border-block-end: 1px solid var(--border-subtle);
+  font-size: 13.75px;
+  color: var(--ink);
+  background-color: var(--surface);
+  line-height: 1.45;
 }
 
 .cp-table tbody tr:last-child td {
   border-block-end: none;
 }
 
-.cp-table tbody tr:hover {
-  background-color: #f8fbff;
+.cp-table tbody tr:hover td {
+  background-color: var(--raised);
 }
 
 .cp-table__empty {
-  text-align: center;
-  padding: 32px 16px !important;
+  text-align: center !important;
+  padding: 36px 16px !important;
   color: var(--muted);
 }
 

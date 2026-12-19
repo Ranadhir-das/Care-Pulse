@@ -558,7 +558,13 @@ export default function Specialists() {
             </button>
           </div>
 
-          <div className="cp-table-wrapper" style={{ marginTop: '16px' }}>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Doctor comparison table"
+            className="cp-table-wrapper"
+            style={{ marginTop: '16px' }}
+          >
             <table className="cp-table">
               <thead>
                 <tr>
